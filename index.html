@@ -303,10 +303,12 @@ function setAuthToken(t){
 
 let onAuthLost=null;
 
+const newReqId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 async function gasCall(action,data,label){
+  const reqId=newReqId();
   return withRetry(async()=>{
     const sent=authToken;
-    const res=await fetchWithTimeout(GAS_URL,{method:"POST",body:JSON.stringify({action,...data,token:sent||undefined}),cache:"no-store"});
+    const res=await fetchWithTimeout(GAS_URL,{method:"POST",body:JSON.stringify({action,...data,token:sent||undefined,reqId}),cache:"no-store"});
     const r=await res.json();
 
     if(r&&r.auth===false&&sent&&sent===authToken&&onAuthLost)onAuthLost();
@@ -480,6 +482,21 @@ const overlapMin=(a1,a2,b1,b2)=>Math.max(0,Math.min(a2,b2)-Math.max(a1,b1));
 const UNIT_ROUND_START="2026-11";
 
 function unitPrice(wage,rate){const v=Math.round((Number(wage)||0)*rate*1000)/1000;return Math.floor(v+0.5);}
+
+const EXACT_SPLIT_START="2026-11";
+
+function exactLnOtMinutes(inMin,shiftEnd,ded){
+  const work=[];let cur=inMin;
+  (ded||[]).forEach(([a,b])=>{ if(a>cur)work.push([cur,Math.min(a,shiftEnd)]); if(b>cur)cur=b; });
+  if(cur<shiftEnd)work.push([cur,shiftEnd]);
+  const limit=OVERTIME_THRESHOLD*60;
+  let acc=0,T=null;
+  for(const [a,b] of work){ if(acc+(b-a)>limit){T=a+(limit-acc);break;} acc+=b-a; }
+  if(T==null)return 0;
+  let n=0;
+  work.forEach(([a,b])=>{ const s=Math.max(a,T); if(b<=s)return; for(let k=-1;k<=1;k++)n+=overlapMin(s,b,1320+1440*k,1740+1440*k); });
+  return n;
+}
 function calcRecord(rec){
 
   const ZERO={workMinutes:0,overtimeMinutes:0,lateNightMinutes:0,pay:0,
@@ -536,7 +553,8 @@ function calcRecord(rec){
   }
   const ln=Math.min(wm,Math.max(0,lnWork-lnDeduct));
 
-  const lnOt=Math.min(ln,om),lnOnly=ln-lnOt,otOnly=om-lnOt,normal=wm-om-lnOnly;
+  const exactSplit=(!rec.date||String(rec.date).slice(0,7)>=EXACT_SPLIT_START)&&!(dm>0&&deductRanges.length===0);
+  const lnOt=Math.min(ln,om,exactSplit?exactLnOtMinutes(inMin,shiftEnd,deductRanges):Math.min(ln,om)),lnOnly=ln-lnOt,otOnly=om-lnOt,normal=wm-om-lnOnly;
   const wage=Math.max(0,rec.hourlyWage!=null?Number(rec.hourlyWage)||0:1000),pm=wage/60;
 
   const normalPayRaw=normal*pm, otOnlyPayRaw=otOnly*pm*1.25, lnOnlyPayRaw=lnOnly*pm*1.25, lnOtPayRaw=lnOt*pm*1.5;
@@ -676,11 +694,23 @@ function firstClockInMin(segs){
   return p.length?p[0].s:null;
 }
 
+function dayNumOf(dateStr){
+  const p=String(dateStr||"").split("-").map(Number);
+  if(p.length!==3||p.some(isNaN))return null;
+  return Math.round(Date.UTC(p[0],p[1]-1,p[2])/86400000);
+}
+function shiftStartAbsMin(editDate,s){
+  const d=dayNumOf(editDate);
+  if(d==null||s==null)return null;
+  return (d+(s<BIZ_EARLY_IN_MIN?1:0))*1440+s;
+}
 function shiftNotStarted(editDate,segs,today,nowMin){
-  if(!editDate||!today||editDate<today)return false;
+  if(!editDate||!today)return false;
   const s=firstClockInMin(segs);
   if(s==null)return false;
-  return editDate>today||s>nowMin;
+  const start=shiftStartAbsMin(editDate,s),t=dayNumOf(today);
+  if(start==null||t==null)return false;
+  return start>t*1440+nowMin;
 }
 
 function bizDayNoteNeeded(editDate,segs,today,nowMin){
@@ -1048,7 +1078,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
     box("info",[e("b",{key:"b"},"0時を過ぎてから出勤した日は、その営業日の日付で。"),e("br",{key:"br"}),
       "夜の営業（17:00〜翌4:00）は、日付が変わっても同じ1日として数えます。たとえば9/20の営業で、日付が変わった0:00から3:00まで働いたときは、対象日は「9/20」、出勤0:00・退勤3:00と入れてください（9/21にはしません）。",
 
-      e("br",{key:"br2"}),"0時を過ぎてから入力するときは、対象日の下に出る「対象日を前日にする」ボタンが使えます。出勤時刻がまだ来ていない勤務は提出できません。"]),
+      e("br",{key:"br2"}),"0時を過ぎてから入力するときは、対象日の下に出る「対象日を前日にする」ボタンが使えます。出勤時刻がまだ来ていない勤務は提出できません（0:00〜3:59の出勤は、対象日の翌日の夜中として判定します）。"]),
     box("warn",[e("b",{key:"b"},"提出を忘れずに。"),e("br",{key:"br"}),
       "入力しただけでは記録されません。かならず「提出する」を押してください。"]),
 
@@ -2334,6 +2364,14 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
   useEffect(()=>{ if(!hasUnsaved)formBaseRef.current=formSnap(form,selectedStore,extra); });
 
+  const prevTodayRef=useRef(todayNow);
+  useEffect(()=>{
+    const before=prevTodayRef.current;
+    prevTodayRef.current=todayNow;
+    if(before===todayNow)return;
+    if(editDate===before&&!hasUnsaved)setEditDate(todayNow);
+  },[todayNow]);
+
   useEffect(()=>{ if(ensureMonthLoaded)ensureMonthLoaded(String(editDate).substring(0,7)); },[editDate]);
   const prevEditDateRef=useRef(editDate);
   const keepFormOnceRef=useRef(false);
@@ -2377,7 +2415,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   const formSegs=()=>[{store:selectedStore,clockIn:form.clockIn,clockOut:form.clockOut,breaks:form.breaks,travelTimes:form.travelTimes,note:form.note},...extra];
 
   const dayWage=wageFor(currentUser,editDate);
-  const calc=editDate?(extra.length?calcRecord({segs:formSegs(),hourlyWage:dayWage})
+  const calc=editDate?(extra.length?calcRecord({segs:formSegs(),date:editDate,hourlyWage:dayWage})
     :calcRecord({...rec,...form,segs:undefined,date:editDate,store:selectedStore,hourlyWage:dayWage})):{workMinutes:0,overtimeMinutes:0,lateNightMinutes:0,pay:0};
 
   const spanBad=extra.length>0&&segsSpanTooLong(formSegs());
@@ -2704,7 +2742,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
         ),
 
         notStarted&&e("div",{"data-testid":"not-started-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
-          "⚠ "+L("対象日（"+shortDateLabel(editDate)+"）の出勤時刻（"+firstInText()+"）がまだ来ていないため、このままでは提出できません。前の日の夜からの勤務は、対象日を前日にしてください。",
+          "⚠ "+L("対象日（"+shortDateLabel(editDate)+"）の出勤時刻（"+firstInText()+"）がまだ来ていないため、このままでは提出できません。前の日の夜からの勤務は、対象日を前日にしてください。"+
+            (((()=>{const s0=spanBad?null:firstClockInMin(formSegs());return s0!=null&&s0<BIZ_EARLY_IN_MIN;})())?"（0:00〜3:59の出勤は、対象日の翌日の夜中の勤務として扱います）":""),
             "This shift has not started yet on the selected date. For a shift that began last night, change the date to the previous day.",isBi)
         ),
 
