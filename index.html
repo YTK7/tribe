@@ -311,7 +311,7 @@ async function gasCall(action,data,label){
     const res=await fetchWithTimeout(GAS_URL,{method:"POST",body:JSON.stringify({action,...data,token:sent||undefined,reqId}),cache:"no-store"});
     const r=await res.json();
 
-    if(r&&r.auth===false&&sent&&sent===authToken&&onAuthLost)onAuthLost();
+    if(r&&r.auth===false&&sent&&sent===authToken&&onAuthLost)onAuthLost(r);
     return r;
   },label);
 }
@@ -3241,6 +3241,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
               upd={...upd,commuteHist:hist.length?hist:undefined,commute:cur.on,commuteDaily:cur.on?cur.daily:undefined};
             }
 
+            let paySync=null;
             {
               const before=[...employees,...admins].find(x=>x.id===upd.id)||upd;
               const bType=before.payType==="monthly"?"monthly":"hourly",aType=upd.payType==="monthly"?"monthly":"hourly";
@@ -3252,6 +3253,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
               if(from)hist=payHistWith(before,from,{type:aType,
                 hourly:aType==="hourly"?(Number(upd.hourlyWage)||0):before.hourlyWage,
                 monthly:aType==="monthly"?(Number(upd.monthlyWage)||0):before.monthlyWage});
+              if(typeOrMonthly&&from&&hist.length)paySync={from,hist};
               if(hist.length){
                 const cur=payAt({payHist:hist},nowM);
                 upd={...upd,payHist:hist,payType:cur.type==="monthly"?"monthly":undefined,hourlyWage:cur.hourlyWage,monthlyWage:cur.monthlyWage};
@@ -3291,6 +3293,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
 
             const wageMoved=emp.payType!=="monthly"&&upd.payType!=="monthly"&&emp.hourlyWage!=null&&Number(upd.hourlyWage)!==Number(emp.hourlyWage);
             if(wageMoved&&opt&&opt.wageFrom&&applyWage)applyWage(upd,opt.wageFrom,Number(emp.hourlyWage)||0);
+            else if(paySync&&applyWage)applyWage(upd,paySync.from,Number(emp.hourlyWage)||0,paySync.hist);
           },
 
           onRetire:(emp,month)=>{
@@ -3677,10 +3680,11 @@ function App(){
   };
 
   useEffect(()=>{
-    onAuthLost=()=>{
+    onAuthLost=(r)=>{
       if(!authToken)return;
       doLogout(false);
-      setToast({msg:"ログインが無効になったため、ログアウトしました。もう一度ログインしてください。",type:"warning"});
+
+      setToast({msg:(r&&r.expired)?"60日間使われていなかったため、ログアウトしました。もう一度ログインしてください。":"ログインが無効になったため、ログアウトしました。もう一度ログインしてください。",type:"warning"});
       setTimeout(()=>setToast(null),6000);
     };
     return ()=>{onAuthLost=null;};
@@ -3810,13 +3814,16 @@ function App(){
     return Promise.resolve(true);
   };
 
-  const applyWage=async(emp,fromMonth,oldWage)=>{
+  const applyWage=async(emp,fromMonth,oldWage,payHist)=>{
+    const byHist=!!(payHist&&payHist.length);
     const newWage=Number(emp.hourlyWage)||0;
     const monthJa=m=>{const [y,mo]=String(m).split("-");return `${y}年${Number(mo)}月`;};
-    const log=makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","¥"+oldWage.toLocaleString()+" → ¥"+newWage.toLocaleString());
+    const log=byHist
+      ?makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","給与形態の変更（"+(payAt({payHist},fromMonth).type==="monthly"?"月給制":"時給制 ¥"+(payAt({payHist},fromMonth).hourlyWage||0).toLocaleString())+"）に合わせて時給・日給の列を直す")
+      :makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","¥"+oldWage.toLocaleString()+" → ¥"+newWage.toLocaleString());
 
     const ownerHash=(currentUser&&currentUser.passHash!=null)?currentUser.passHash:await sha256(INITIAL_PASSWORD);
-    const r=await gasPost("applyWage",{empId:emp.id,fromMonth,hourlyWage:newWage,byId:currentUser?.id,passHash:ownerHash,log});
+    const r=await gasPost("applyWage",{empId:emp.id,fromMonth,hourlyWage:newWage,byId:currentUser?.id,passHash:ownerHash,log,...(byHist?{payHist}:{})});
     if(r&&/不明なaction/.test(String(r.error||""))){
       showToast("時給は保存しましたが、過去の記録の計算し直しはできませんでした（GASが古い版です。GASを更新してください）","warning");return false;
     }
@@ -3829,14 +3836,24 @@ function App(){
       const nx={...mine};let changed=false;
       Object.keys(mine).forEach(d=>{
         const m=String(d).slice(0,7);const rr=mine[d];
-        if(m<fromMonth||!rr||rr.hourlyWage==null||Number(rr.hourlyWage)===newWage)return;
+        if(m<fromMonth||!rr)return;
+        if(byHist){
+          const p=payAt({payHist},m);
+          if(p.type!=="monthly"&&p.hourlyWage==null)return;
+          const w=p.type==="monthly"?null:Number(p.hourlyWage);
+          if((rr.hourlyWage==null?null:Number(rr.hourlyWage))===w)return;
+          nx[d]={...rr,hourlyWage:w};changed=true;return;
+        }
+        if(rr.hourlyWage==null||Number(rr.hourlyWage)===newWage)return;
         nx[d]={...rr,hourlyWage:newWage};changed=true;
       });
       return changed?{...prev,[emp.id]:nx}:prev;
     });
     const skipped=r.skippedClosed||[];
     const closedUpd=r.updatedClosed||[];
-    const msg=`${emp.name} の${monthJa(fromMonth)}分以降 ${r.updated||0}日分を時給 ¥${newWage.toLocaleString()} で計算し直しました`+
+    const msg=(byHist
+      ?`${emp.name} の${monthJa(fromMonth)}分以降の勤怠の時給・日給を、新しい給与の設定に合わせました（計算し直し ${r.updated||0}日分・月給制の月を空欄に ${r.cleared||0}日分）`
+      :`${emp.name} の${monthJa(fromMonth)}分以降 ${r.updated||0}日分を時給 ¥${newWage.toLocaleString()} で計算し直しました`)+
       (closedUpd.length?`（月締め済みの${closedUpd.map(monthJa).join("・")}も変更しました）`:"")+
       (skipped.length?`（月締め済みの${skipped.map(monthJa).join("・")}は変更なし。GASが古い版です）`:"");
 
