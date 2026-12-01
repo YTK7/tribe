@@ -689,8 +689,8 @@ function prevDateStr(dateStr){
   return formatDate(new Date(p[0],p[1]-1,p[2]-1));
 }
 
-function firstClockInMin(segs){
-  const p=segParts((segs||[]).filter(s=>s&&s.clockIn&&s.clockOut));
+function firstClockInMin(segs,date){
+  const p=segParts((segs||[]).filter(s=>s&&s.clockIn&&s.clockOut),date);
   return p.length?p[0].s:null;
 }
 
@@ -706,7 +706,7 @@ function shiftStartAbsMin(editDate,s){
 }
 function shiftNotStarted(editDate,segs,today,nowMin){
   if(!editDate||!today)return false;
-  const s=firstClockInMin(segs);
+  const s=firstClockInMin(segs,editDate);
   if(s==null)return false;
   const start=shiftStartAbsMin(editDate,s),t=dayNumOf(today);
   if(start==null||t==null)return false;
@@ -715,7 +715,7 @@ function shiftNotStarted(editDate,segs,today,nowMin){
 
 function bizDayNoteNeeded(editDate,segs,today,nowMin){
   if(!editDate||editDate!==today)return false;
-  const s=firstClockInMin(segs);
+  const s=firstClockInMin(segs,editDate);
   return nowMin<BIZ_NOTE_UNTIL_MIN||(s!=null&&(s<BIZ_EARLY_IN_MIN||s>nowMin));
 }
 
@@ -785,14 +785,24 @@ function effStatus(rec){return isMultiSeg(rec)?segsDayStatus(rec.segs):(rec?rec.
 function fmtMin(m){const x=((m%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");}
 
 function segTooLong(p){return p.length>1&&(p[p.length-1].e-p[0].s)>=1440;}
-function segOrderFor(segs){
-  if(!segs||segs.length<2||!segTooLong(segPartsRaw(segs)))return segs;
+
+const BIZ_ORDER_START="2026-12";
+function useBizOrder(date){return !!date&&String(date).substring(0,7)>=BIZ_ORDER_START;}
+function bizKeyMin(t){const m=toMin(t);return m==null?1e9:(m<BIZ_EARLY_IN_MIN?m+1440:m);}
+function segOrderFor(segs,date){
+  if(!segs||segs.length<2)return segs;
+  if(useBizOrder(date)){
+    const sorted=segs.map((s,i)=>({s,i,t:bizKeyMin(s.clockIn)})).sort((a,b)=>a.t-b.t||a.i-b.i).map(x=>x.s);
+    if(sorted.every((x,i)=>x===segs[i]))return segs;
+    return (segTooLong(segPartsRaw(sorted))&&!segTooLong(segPartsRaw(segs)))?segs:sorted;
+  }
+  if(!segTooLong(segPartsRaw(segs)))return segs;
   const sorted=segs.map((s,i)=>({s,i,t:toMin(s.clockIn)})).sort((a,b)=>(a.t==null?1e9:a.t)-(b.t==null?1e9:b.t)||a.i-b.i).map(x=>x.s);
   return segTooLong(segPartsRaw(sorted))?segs:sorted;
 }
 
-function segsNeedSort(segs){return !!segs&&segs.length>1&&segOrderFor(segs)!==segs;}
-function segParts(segs){return segPartsRaw(segOrderFor(segs));}
+function segsNeedSort(segs,date){return !!segs&&segs.length>1&&segOrderFor(segs,date)!==segs;}
+function segParts(segs,date){return segPartsRaw(segOrderFor(segs,date));}
 function segPartsRaw(segs){
   const parts=[];let prevEnd=null;
   segs.forEach(s=>{
@@ -806,15 +816,15 @@ function segPartsRaw(segs){
   return parts;
 }
 
-function segsSpanTooLong(segs){
-  const p=segParts(segs||[]);
+function segsSpanTooLong(segs,date){
+  const p=segParts(segs||[],date);
   return p.length>1&&(p[p.length-1].e-p[0].s)>=1440;
 }
 
 function withDayFields(rec,segsIn){
   const segs=normSegs(segsIn||rec.segs);
   if(!segs)return rec;
-  const parts=segParts(segs);
+  const parts=segParts(segs,rec.date);
   const breaks=[],travels=[],notes=[],approvers=[],reasons=[];
   segs.forEach(s=>{
     breaks.push(...s.breaks);travels.push(...s.travelTimes);
@@ -825,7 +835,7 @@ function withDayFields(rec,segsIn){
   for(let j=1;j<parts.length;j++){ if(parts[j].s>parts[j-1].e)breaks.push({start:fmtMin(parts[j-1].e),end:fmtMin(parts[j].s)}); }
   const lastRej=[...segs].reverse().find(s=>s.status==="rejected");
 
-  return {...rec,segs,store:segs[0].store,clockIn:(parts.length&&segOrderFor(segs)!==segs)?parts[0].seg.clockIn:segs[0].clockIn,clockOut:parts.length?parts[parts.length-1].seg.clockOut:segs[segs.length-1].clockOut,
+  return {...rec,segs,store:segs[0].store,clockIn:(parts.length&&segOrderFor(segs,rec.date)!==segs)?parts[0].seg.clockIn:segs[0].clockIn,clockOut:parts.length?parts[parts.length-1].seg.clockOut:segs[segs.length-1].clockOut,
     breaks,travelTimes:travels,note:notes.join(" / "),status:segsDayStatus(segs),
     approvedBy:approvers.join("・")||undefined,approvedAt:segs.find(s=>s.approvedAt)?.approvedAt,
     rejectReason:reasons.join(" / ")||undefined,rejectBy:lastRej?(lastRej.rejectBy||undefined):undefined,rejectAt:lastRej?(lastRej.rejectAt||undefined):undefined};
@@ -834,7 +844,7 @@ function withDayFields(rec,segsIn){
 function flattenSegs(rec){
   const segs=normSegs(rec.segs);
   if(!segs)return rec;
-  const parts=segParts(segs);
+  const parts=segParts(segs,rec.date);
   if(!parts.length)return {...rec,segs:undefined,store:segs[0].store,clockIn:"",clockOut:"",breaks:[],travelTimes:[]};
   const base=parts[0].s,cap=base+1440,ranges=[];
   const addRange=(a,b)=>{ if(a>=cap)return; if(b>cap)b=cap; if(b<=a)return; ranges.push({start:fmtMin(a),end:fmtMin(b)}); };
@@ -1095,7 +1105,9 @@ function HelpModal({isAdmin,isOwner,onClose}){
     qa("同じ日に2つの店舗で働いた",
       ["備考欄の下の「＋ 同じ日に別の店舗でも働いた（店舗を追加）」を押すと、店舗②（③）の入力欄が出ます。",e("br",{key:"1"}),
        e("b",{key:"2"},"店舗ごとに出勤・退勤・休憩・備考"),"を入れてください。店舗の移動でできた空き時間は自動で除かれるので、休憩に入れる必要はありません。",e("br",{key:"3"}),
-       "店舗は",e("b",{key:"3b"},"時間の早い順"),"に入れてください（店舗の時間が重なっていると提出できません）。",e("br",{key:"3c"}),e("br",{key:"4"}),
+       "店舗は",e("b",{key:"3b"},"時間の早い順"),"に入れてください（店舗の時間が重なっていると提出できません）。",e("br",{key:"3c"}),
+       "2026年12月分からは、入れた順番に関係なく、",e("b",{key:"3d"},"選んだ日付の4:00〜23:59の出勤はその日、0:00〜3:59の出勤は翌日の夜中"),"として並べます（営業日の決まり）。入力欄の下の「1日の流れ」の帯で、計算に使う日付と時刻を確かめてください。",e("br",{key:"3e"}),
+       "夜の勤務のあと、翌日の朝に別の仕事をしたときは、その朝の仕事は",e("b",{key:"3f"},"翌日の日付"),"で入れてください。",e("br",{key:"3g"}),e("br",{key:"4"}),
        "例）カリッジュ 9:00〜17:00（休憩12:00〜13:00）、GOLF BAR 21:00〜24:00 の場合",e("br",{key:"5"}),
        "店舗① カリッジュ：出勤 9:00 ／ 退勤 17:00 ／ 休憩 12:00〜13:00",e("br",{key:"6"}),
        "店舗② GOLF BAR：出勤 21:00 ／ 退勤 24:00",e("br",{key:"7"}),e("br",{key:"8"}),
@@ -2116,13 +2128,62 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
                 :e("span",{style:{fontSize:11,color:"#94a3b8"}},"データなし"))
             );
             return e("tr",{key:i+"_"+idx,style:{background:rowBg}},...cells);
-          });
+          }).concat(segs.length>1&&hasData?[e("tr",{key:i+"_band",style:{background:rowBg}},
+            e("td",{colSpan:showTravel?10:9,style:{paddingTop:0}},e(ShiftBand,{date:r.date,segs,isBi:false,testid:"approval-shift-band"})))]:[]);
         }))
       )
       )
     ),
     !selEmp&&e("p",{style:{textAlign:"center",color:"#94a3b8",padding:"32px"}},"上の従業員名を選択すると、その月の勤怠が表示されます")
   );
+}
+
+const BAND_COLORS=[{bg:"#FAECE7",bd:"#D85A30",fg:"#712B13"},{bg:"#EEEDFE",bd:"#534AB7",fg:"#3C3489"},{bg:"#E1F5EE",bd:"#0F6E56",fg:"#085041"}];
+function shiftBandParts(date,segs){
+  const list=(segs||[]).filter(s=>s&&s.clockIn&&s.clockOut&&s.clockIn!==s.clockOut);
+  if(list.length<2)return null;
+  const parts=segParts(list,date);
+  if(parts.length<2)return null;
+  const first=parts[0].s,start0=first<BIZ_EARLY_IN_MIN?first+1440:first;
+  return parts.map(p=>({seg:p.seg,a:p.s-first+start0,b:p.e-first+start0,ci:list.indexOf(p.seg)}));
+}
+function dayLabelOf(date,offsetDays){
+  const p=String(date||"").split("-").map(Number);
+  if(p.length!==3||p.some(isNaN))return "";
+  return new Date(p[0],p[1]-1,p[2]+offsetDays).getDate()+"日";
+}
+function ShiftBand({date,segs,isBi,testid}){
+  const parts=shiftBandParts(date,segs);
+  if(!parts)return null;
+  const S=240,E=Math.max(1680,Math.ceil(Math.max(...parts.map(x=>x.b))/60)*60),Ln=E-S;
+  const pc=m=>((m-S)/Ln*100)+"%";
+  const narrow=typeof window!=="undefined"&&window.innerWidth<600;
+  const step=narrow?240:120;
+  const ticks=[];for(let m=S;m<=E;m+=step)ticks.push(m);
+  const dateOf=m=>dayLabelOf(date,Math.floor(m/1440));
+  const tm=m=>{const x=((m%1440)+1440)%1440;return Math.floor(x/60)+":"+String(x%60).padStart(2,"0");};
+  const shadeA=Math.max(S,1020),shadeB=Math.min(E,1680);
+  return e("div",{"data-testid":testid||"shift-band",style:{margin:"4px 0 12px"}},
+    e("div",{style:{fontSize:11,color:"#64748b",fontWeight:700,marginBottom:4}},L("1日の流れ（計算に使う日付と時刻）","Timeline used for calculation",isBi)),
+    e("div",{style:{position:"relative",height:15,fontSize:11,color:"#475569"}},
+      e("span",{style:{position:"absolute",left:0}},dayLabelOf(date,0)),
+      e("span",{style:{position:"absolute",left:pc(1440),paddingLeft:4,whiteSpace:"nowrap"}},dayLabelOf(date,1))),
+    e("div",{style:{position:"relative",height:30,background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:6,overflow:"hidden"}},
+      shadeB>shadeA&&e("div",{style:{position:"absolute",top:0,bottom:0,left:pc(shadeA),width:((shadeB-shadeA)/Ln*100)+"%",background:"#eef2f7"}}),
+      e("div",{style:{position:"absolute",top:0,bottom:0,left:pc(1440),width:1,background:"#94a3b8"}}),
+      ...parts.map((x,i)=>{const c=BAND_COLORS[(x.ci>=0?x.ci:i)%BAND_COLORS.length];
+        return e("div",{key:i,"data-testid":"shift-band-block",title:x.seg.store,style:{position:"absolute",top:4,bottom:4,left:pc(Math.max(S,x.a)),width:((Math.min(E,x.b)-Math.max(S,x.a))/Ln*100)+"%",
+          background:c.bg,border:"1px solid "+c.bd,color:c.fg,borderRadius:4,fontSize:11,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",whiteSpace:"nowrap"}},
+          STORE_ABBR[x.seg.store]||x.seg.store);})),
+    e("div",{style:{position:"relative",height:15,fontSize:10,color:"#94a3b8"}},
+      ...ticks.map(m=>e("span",{key:m,style:{position:"absolute",left:pc(m),transform:"translateX(-50%)"}},String((m/60)%24)))),
+    e("div",{style:{fontSize:12,marginTop:4,lineHeight:1.8}},
+      ...parts.map((x,i)=>{const c=BAND_COLORS[(x.ci>=0?x.ci:i)%BAND_COLORS.length];const next=Math.floor(x.a/1440)>0;
+        return e("div",{key:i,"data-testid":"shift-band-row"},
+          e("span",{style:{display:"inline-block",width:10,height:10,borderRadius:2,background:c.bg,border:"1px solid "+c.bd,marginRight:6,verticalAlign:-1}}),
+          x.seg.store+"　",e("b",{style:{color:next?"#b45309":"#1e293b"}},dateOf(x.a)),
+          " "+tm(x.a)+" 〜 "+(Math.floor(x.b/1440)!==Math.floor(x.a/1440)?dateOf(x.b)+" ":"")+tm(x.b),
+          next?e("span",{style:{color:"#b45309",fontSize:11}}," （"+L("翌日","next day",isBi)+"）"):null);})));
 }
 
 function toFormSeg(sg){
@@ -2418,14 +2479,14 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   const calc=editDate?(extra.length?calcRecord({segs:formSegs(),date:editDate,hourlyWage:dayWage})
     :calcRecord({...rec,...form,segs:undefined,date:editDate,store:selectedStore,hourlyWage:dayWage})):{workMinutes:0,overtimeMinutes:0,lateNightMinutes:0,pay:0};
 
-  const spanBad=extra.length>0&&segsSpanTooLong(formSegs());
+  const spanBad=extra.length>0&&segsSpanTooLong(formSegs(),editDate);
 
-  const spanSort=extra.length>0&&!spanBad&&segsNeedSort(formSegs());
+  const spanSort=extra.length>0&&!spanBad&&segsNeedSort(formSegs(),editDate);
 
   const notStarted=canEdit&&!spanBad&&shiftNotStarted(editDate,formSegs(),todayNow,nowMin);
   const bizNote=canEdit0&&bizDayNoteNeeded(editDate,spanBad?[]:formSegs(),todayNow,nowMin);
   const prevDay=prevDateStr(editDate);
-  const firstInText=()=>{const s=spanBad?null:firstClockInMin(formSegs());return s==null?"":fmtMin(s);};
+  const firstInText=()=>{const s=spanBad?null:firstClockInMin(formSegs(),editDate);return s==null?"":fmtMin(s);};
 
   const checkSeg=(sg,label)=>{
     const pre=label?label+"：":"";
@@ -2455,8 +2516,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     const multi=extra.length>0||isMultiSeg(rec);
 
     const hasApprovedSeg=!!(savedSegs&&savedSegs.some(s=>s.status==="approved"));
-    const sortedOnSubmit=!hasApprovedSeg&&segsNeedSort(segsIn);
-    if(sortedOnSubmit)segsIn=segOrderFor(segsIn);
+    const sortedOnSubmit=!hasApprovedSeg&&segsNeedSort(segsIn,editDate);
+    if(sortedOnSubmit)segsIn=segOrderFor(segsIn,editDate);
     for(let i=0;i<segsIn.length;i++){
 
       if(i>0&&!segsIn[i].store){showToast("店舗"+"①②③"[i]+"の店舗を選んでください。","warning");return;}
@@ -2471,14 +2532,14 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       }
     }
 
-    if(segsIn.length>1&&segsSpanTooLong(segsIn)){
+    if(segsIn.length>1&&segsSpanTooLong(segsIn,editDate)){
       showToast("店舗の時間が重なっているか、店舗①の出勤から24時間以上にまたがっています。店舗は時間の早い順に入れてください。","warning");return;
     }
 
     {
       const dn=new Date();
       if(shiftNotStarted(editDate,segsIn,formatDate(dn),nowMinOf(dn))){
-        const s=firstClockInMin(segsIn);
+        const s=firstClockInMin(segsIn,editDate);
         showToast("この勤務はまだ始まっていません（対象日 "+shortDateLabel(editDate)+"・出勤 "+(s==null?"":fmtMin(s))+"／今の時刻 "+fmtMin(nowMinOf(dn))+"）。前の日の夜からの勤務は、対象日を前日にしてから提出してください。","warning");return;
       }
     }
@@ -2726,6 +2787,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
           e("div",{style:{fontSize:11,color:"#94a3b8",marginTop:4}},L("店舗ごとに出勤・退勤・休憩を入れます。店舗の間の空き時間は自動で除かれます（休憩に入れる必要はありません）。承認はその店舗の店長が行います。","Enter clock in/out and breaks per store. Gaps between stores are excluded automatically; each store's manager approves their part.",isBi))
         ),
 
+        extra.length>0&&!spanBad&&e(ShiftBand,{date:editDate,segs:formSegs(),isBi,testid:"shift-band"}),
+
         form.clockIn&&form.clockOut&&form.clockOut<form.clockIn&&e("div",{style:{background:"#fff3cd",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#856404",fontWeight:600}},
           "⚠ 退勤時刻が出勤より早いため、翌日退勤として計算されます（日またぎシフト）"
         ),
@@ -2743,7 +2806,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
         notStarted&&e("div",{"data-testid":"not-started-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
           "⚠ "+L("対象日（"+shortDateLabel(editDate)+"）の出勤時刻（"+firstInText()+"）がまだ来ていないため、このままでは提出できません。前の日の夜からの勤務は、対象日を前日にしてください。"+
-            (((()=>{const s0=spanBad?null:firstClockInMin(formSegs());return s0!=null&&s0<BIZ_EARLY_IN_MIN;})())?"（0:00〜3:59の出勤は、対象日の翌日の夜中の勤務として扱います）":""),
+            (((()=>{const s0=spanBad?null:firstClockInMin(formSegs(),editDate);return s0!=null&&s0<BIZ_EARLY_IN_MIN;})())?"（0:00〜3:59の出勤は、対象日の翌日の夜中の勤務として扱います）":""),
             "This shift has not started yet on the selected date. For a shift that began last night, change the date to the previous day.",isBi)
         ),
 
