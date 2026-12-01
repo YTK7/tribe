@@ -112,7 +112,7 @@ body{overflow-x:hidden}
 const INITIAL_EMPLOYEES = [];
 const INITIAL_ADMINS = [];
 
-const ALL_STORES = ["モノレール","土木","GOLF BAR KING","JP BAR KING","カリッジュ児島店","イベント出店","KOJIMA FOK COFFEE","KYOUEN","Qlotho by KING","営業"];
+const ALL_STORES = ["モノレール","土木","GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","イベント出店","KOJIMA FOK COFFEE","KYOUEN","Qlotho by KING","営業"];
 
 const storeOrder = s => { const i = ALL_STORES.indexOf(s); return i < 0 ? 999 : i; };
 
@@ -144,7 +144,7 @@ const groupByStore = list => {
 };
 const INACTIVE_STORES = ["架設中"];
 const DEPARTMENT_STORES = {
-  "建設部門":["モノレール","土木"],"飲食部門":["GOLF BAR KING","JP BAR KING","カリッジュ児島店","KOJIMA FOK COFFEE","KYOUEN","イベント出店"],
+  "建設部門":["モノレール","土木"],"飲食部門":["GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","KOJIMA FOK COFFEE","KYOUEN","イベント出店"],
   "美容院部門":["Qlotho by KING"],"アパレル部門":["架設中"],"営業部門":["営業"],
 };
 const OVERTIME_THRESHOLD=8;
@@ -1518,6 +1518,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
 const STORE_ABBR = {
   "GOLF BAR KING": "GOLF",
   "JP BAR KING": "JP",
+  "PASTA BAR KING": "PASTA",
   "カリッジュ児島店": "カリッジュ",
   "KOJIMA FOK COFFEE": "FOK",
   "Qlotho by KING": "Qlotho"
