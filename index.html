@@ -2518,22 +2518,26 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   const doSave=(submit=true)=>{
     if(monthClosed){showToast("月締め済みのため入力できません","warning");return;}
     let segsIn=formSegs();
+
+    const segsForm=segsIn;
+    const numOf=sg=>"①②③"[Math.max(0,segsForm.indexOf(sg))];
     const multi=extra.length>0||isMultiSeg(rec);
 
     const hasApprovedSeg=!!(savedSegs&&savedSegs.some(s=>s.status==="approved"));
     const sortedOnSubmit=!hasApprovedSeg&&segsNeedSort(segsIn,editDate);
     if(sortedOnSubmit)segsIn=segOrderFor(segsIn,editDate);
-    for(let i=0;i<segsIn.length;i++){
 
-      if(i>0&&!segsIn[i].store){showToast("店舗"+"①②③"[i]+"の店舗を選んでください。","warning");return;}
-      const err=checkSeg(segsIn[i],multi?"店舗"+"①②③"[i]:"");
+    for(let i=0;i<segsForm.length;i++){
+
+      if(i>0&&!segsForm[i].store){showToast("店舗"+"①②③"[i]+"の店舗を選んでください。","warning");return;}
+      const err=checkSeg(segsForm[i],multi?"店舗"+"①②③"[i]:"");
       if(err){showToast(err,"warning");return;}
     }
 
     for(let i=1;i<segsIn.length;i++){
       const prev=segsIn[i-1],cur=segsIn[i];
       if(prev.clockOut!==cur.clockIn&&isWithinShiftFor(prev.clockIn,prev.clockOut,cur.clockIn)){
-        showToast("店舗"+"①②③"[i]+"の出勤が、店舗"+"①②③"[i-1]+"の勤務時間（"+prev.clockIn+"〜"+prev.clockOut+"）と重なっています。修正してください。","warning");return;
+        showToast("店舗"+numOf(cur)+"の出勤が、店舗"+numOf(prev)+"の勤務時間（"+prev.clockIn+"〜"+prev.clockOut+"）と重なっています。修正してください。","warning");return;
       }
     }
 
