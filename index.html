@@ -1661,7 +1661,10 @@ function PrintSummary({summary,selectedMonth,isAdmin}){
 }
 
 function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded}){
-  const managedStores=currentUser.managedStores||[currentUser.store];
+
+  const managedStores=currentUser.role==="superadmin"
+    ?[...new Set([...ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s)),...(currentUser.managedStores||[])])]
+    :(currentUser.managedStores||[currentUser.store]);
   const [approvalMonth,setApprovalMonth]=useState(selectedMonth);
 
   useEffect(()=>{ if(ensureMonthLoaded)ensureMonthLoaded(approvalMonth); },[approvalMonth]);
@@ -1677,6 +1680,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     const isSelf=emp.id===currentUser.id;
     if(isSelf)return currentUser.role==="superadmin";
     if(emp.role==="superadmin")return currentUser.role==="superadmin";
+    if(currentUser.role==="superadmin")return true;
     return managedStores.includes(emp.store);
   });
   const isOwner=currentUser.role==="superadmin";
@@ -2018,7 +2022,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,flexWrap:"wrap",gap:10}},
       e("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}},
         e("input",{type:"month",value:approvalMonth,onChange:ev=>{setApprovalMonth(ev.target.value);setSelEmpId(null);},className:"input-field",style:{width:"auto",fontSize:14,fontWeight:700,padding:"6px 12px",color:"#1e3a5f",border:"2px solid #1e3a5f",borderRadius:10}}),
-        e("span",{style:{fontSize:13,color:"#64748b"}},"担当店舗: "+managedStores.join("・")),
+        e("span",{style:{fontSize:13,color:"#64748b"}},currentUser.role==="superadmin"?"担当店舗: 全店舗（オーナー）":"担当店舗: "+managedStores.join("・")),
         e("span",{style:{fontSize:12,background:"#fff3cd",color:"#856404",padding:"2px 10px",borderRadius:20,fontWeight:700}},"承認待ち: "+allPending.length+"件")
       )
     ),
