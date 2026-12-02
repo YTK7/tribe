@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>勤怠管理システム</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:#f0f2f5;min-height:100vh}
@@ -143,6 +143,8 @@ const groupByStore = list => {
   return out;
 };
 const INACTIVE_STORES = ["架設中"];
+
+const OWNER_STORES_LABEL="全店舗（オーナー）";
 const DEPARTMENT_STORES = {
   "建設部門":["モノレール","土木"],"飲食部門":["GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","KOJIMA FOK COFFEE","KYOUEN","イベント出店"],
   "美容院部門":["Qlotho by KING"],"アパレル部門":["架設中"],"営業部門":["営業"],
@@ -373,10 +375,6 @@ function postLog(log){
     return ok;
   }).catch(e=>{console.error("履歴の記録に失敗:",e);if(onLogFailed)onLogFailed(log.action);return false;});
 }
-
-const DATA_VERSION="v22";
-
-localStorage.setItem("kintai_data_version",DATA_VERSION);
 
 (function purgeIfLoggedOut(){
   try{
@@ -1228,7 +1226,8 @@ function HelpModal({isAdmin,isOwner,onClose}){
          "選んだ月以降にすでに提出済みの日は、スプレッドシートの「時給」「日給」の列も新しい設定に合わせて書き換わります（時給制の月は計算し直し、月給制の月は空欄。月締め済みの月も含みます）。"]),
       qa("管理者を増やしたい",
         ["従業員設定で役割を「管理者」に変更し、担当店舗を選びます。",e("br",{key:"1"}),e("br",{key:"2"}),
-         "同じ店舗に管理者が2人いると",e("b",{key:"3"},"お互いの勤怠を承認し合えます"),"。"]),
+         "同じ店舗に管理者が2人いると",e("b",{key:"3"},"お互いの勤怠を承認し合えます"),"。",e("br",{key:"4"}),
+         "オーナーは全店舗が対象なので、担当店舗を選ぶ必要はありません（従業員設定には「全店舗（オーナー）」と出ます）。"]),
       qa("誰が承認できるのか",
         ["・管理者 → 担当店舗の従業員、および同じ店舗の他の管理者（他の店舗で働いた日は、その店舗の担当店長）",e("br",{key:"1"}),
          "・オーナー → 全員（自分自身も含む）",e("br",{key:"2"}),
@@ -2047,7 +2046,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,flexWrap:"wrap",gap:10}},
       e("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}},
         e("input",{type:"month",value:approvalMonth,onChange:ev=>{setApprovalMonth(ev.target.value);setSelEmpId(null);},className:"input-field",style:{width:"auto",fontSize:14,fontWeight:700,padding:"6px 12px",color:"#1e3a5f",border:"2px solid #1e3a5f",borderRadius:10}}),
-        e("span",{style:{fontSize:13,color:"#64748b"}},currentUser.role==="superadmin"?"担当店舗: 全店舗（オーナー）":"担当店舗: "+managedStores.join("・")),
+        e("span",{style:{fontSize:13,color:"#64748b"}},currentUser.role==="superadmin"?"担当店舗: "+OWNER_STORES_LABEL:"担当店舗: "+managedStores.join("・")),
         e("span",{style:{fontSize:12,background:"#fff3cd",color:"#856404",padding:"2px 10px",borderRadius:20,fontWeight:700}},"承認待ち: "+allPending.length+"件")
       )
     ),
@@ -2540,7 +2539,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       travelTimes:t.travelTimes&&t.travelTimes.length?t.travelTimes.map(x=>({...x})):[{start:"",end:""}]}));
     showToast(msg);
   };
-  const doSave=(submit=true)=>{
+  const doSave=()=>{
     if(monthClosed){showToast("月締め済みのため入力できません","warning");return;}
     let segsIn=formSegs();
 
@@ -2889,7 +2888,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
               L("管理者には届いていません。「再提出する」を押してください。","Not delivered. Please press Resubmit.",isBi))),
           e("div",{style:{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:8}},
             !anySegApproved&&e(ResetButton,{date:editDate,onConfirm:doReset}),
-            e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave(true)},submitting?L("送信中…","Sending…",isBi):L("再提出する","Resubmit",isBi))
+            e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave()},submitting?L("送信中…","Sending…",isBi):L("再提出する","Resubmit",isBi))
           )
         ),
 
@@ -2911,11 +2910,11 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
           ),
           e("div",{style:{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:8}},
             !anySegApproved&&e(ResetButton,{date:editDate,onConfirm:doReset}),
-            e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave(true)},submitting?L("送信中…","Sending…",isBi):L("再提出する","Resubmit",isBi))
+            e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave()},submitting?L("送信中…","Sending…",isBi):L("再提出する","Resubmit",isBi))
           )
         ),
         !monthClosed&&(rec.status==="draft"||!rec.status)&&e("div",{style:{display:"flex",gap:10,alignItems:"center",justifyContent:"flex-end"}},
-          e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave(true)},submitting?L("送信中…","Sending…",isBi):L("提出する","Submit",isBi))
+          e("button",{className:"btn btn-primary",disabled:submitting,onClick:()=>doSave()},submitting?L("送信中…","Sending…",isBi):L("提出する","Submit",isBi))
         )
       ),
 
@@ -3082,8 +3081,12 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin}){
         style:{marginTop:3,fontSize:10,padding:"2px 6px",border:"1px solid #93c5fd",borderRadius:6,background:"white",color:"#0369a1",cursor:"pointer",fontFamily:"inherit"}},"予定を取り消す")
     ),
 
-    e("td",null,
-      (form.role==="admin"||form.role==="superadmin")
+    e("td",{"data-testid":"managed-edit"},
+      form.role==="superadmin"
+        ?e("div",{style:{fontSize:11,lineHeight:1.5}},
+          e("span",{style:{display:"inline-block",whiteSpace:"nowrap",fontWeight:700,color:"#1e3a5f",background:"#e0e7ff",borderRadius:10,padding:"2px 8px"}},OWNER_STORES_LABEL),
+          e("div",{style:{color:"#64748b",marginTop:3,minWidth:120}},"オーナーは全店舗の承認・月締めができます（店舗を選ぶ必要はありません）"))
+      :form.role==="admin"
         ?e("div",{style:{display:"flex",flexWrap:"wrap",gap:4}},
           ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s)).map(s=>e("label",{key:s,style:{display:"flex",alignItems:"center",gap:3,fontSize:11,cursor:"pointer"}},
             e("input",{type:"checkbox",checked:(form.managedStores||[]).includes(s),onChange:ev=>{setForm(f=>{const ms=f.managedStores||[];return{...f,managedStores:ev.target.checked?[...ms,s]:ms.filter(x=>x!==s)};})}}),s
@@ -3122,7 +3125,11 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin}){
       e("span",{style:{whiteSpace:"nowrap"}},curC.on?"¥"+curC.daily.toLocaleString()+"/日":"—"),
 
       nextC&&e("div",{style:{fontSize:10,fontWeight:600,color:"#0369a1"}},monthJa(nextC.from)+"から"+(nextC.on?"¥"+nextC.daily.toLocaleString():"なし"))),
-    e("td",{style:{fontSize:12,color:"#64748b",minWidth:90}},(emp.role==="employee")?"—":(emp.managedStores||[emp.store]).join("・")),
+
+    e("td",{"data-testid":"managed-cell",style:{fontSize:12,color:"#64748b",minWidth:90}},
+      emp.role==="employee"?"—"
+      :emp.role==="superadmin"?e("span",{style:{display:"inline-block",whiteSpace:"nowrap",fontSize:11,fontWeight:700,color:"#1e3a5f",background:"#e0e7ff",borderRadius:10,padding:"2px 8px"}},OWNER_STORES_LABEL)
+      :(emp.managedStores||[emp.store]).join("・")),
     e("td",{style:NW},passStatus(emp.passHash)),
     e("td",{style:{textAlign:"center"}},
       emp.bilingual?e("span",{style:{fontSize:12,color:"#059669",fontWeight:700}},"✓"):e("span",{style:{fontSize:12,color:"#94a3b8"}},"—")
@@ -3378,7 +3385,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
             e("td",{className:"c-wrap"},emp.store||"—"),
             e("td",{className:"c-nowrap"},{employee:"一般",admin:"管理者",superadmin:"オーナー"}[emp.role]||emp.role),
             e("td",{className:"c-nowrap c-right"},emp.payType==="monthly"?"月 "+(emp.monthlyWage||0).toLocaleString():(emp.hourlyWage||0).toLocaleString()+"/h"),
-            e("td",{className:"c-wrap"},emp.role==="employee"?"—":(emp.managedStores||[emp.store]).join("・"))
+            e("td",{className:"c-wrap"},emp.role==="employee"?"—":emp.role==="superadmin"?OWNER_STORES_LABEL:(emp.managedStores||[emp.store]).join("・"))
           )))
         )
       )
@@ -3463,8 +3470,6 @@ function App(){
       return nx;
     });
   };
-
-  const [staffReady,setStaffReady]=useState(()=>{try{return localStorage.getItem("kintai_staff_loaded")==="1";}catch{return false;}});
 
   const [loadFailed,setLoadFailed]=useState(null);
   const reloadFromGAS=useRef(null);
@@ -3583,11 +3588,6 @@ function App(){
         if(!staffWrittenDuringLoad&&admRes.success&&Array.isArray(admRes.data)){
           admList=migrateAuth(admRes.data,INITIAL_ADMINS);
           saveLS("kintai_admins",admList);setAdminsRaw(admList);
-        }
-
-        if(empRes.success&&Array.isArray(empRes.data)&&admRes.success&&Array.isArray(admRes.data)){
-          try{localStorage.setItem("kintai_staff_loaded","1");}catch{}
-          setStaffReady(true);
         }
 
         if(empList&&admList){
