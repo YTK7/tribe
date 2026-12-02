@@ -883,11 +883,13 @@ function expandDayRows(r){
 }
 
 const REJECT_REASONS=["時刻が違う","休憩が抜けている","店舗が違う","入力もれがある","その他"];
-function RejectModal({empName,date,onSubmit,onCancel}){
+
+function RejectModal({empName,date,onSubmit,onCancel,busy}){
   const [picked,setPicked]=useState("");
   const [free,setFree]=useState("");
   const [err,setErr]=useState(null);
   const go=()=>{
+    if(busy)return;
     if(!picked){setErr("理由を選んでください");return;}
     if(picked==="その他"&&!free.trim()){setErr("内容を入力してください");return;}
     onSubmit(free.trim()?picked+"："+free.trim():picked);
@@ -914,9 +916,9 @@ function RejectModal({empName,date,onSubmit,onCancel}){
           fontFamily:"inherit",fontSize:14,resize:"vertical",minHeight:70,outline:"none"}}),
       err&&e("p",{style:{color:"#dc2626",fontSize:12,fontWeight:700,marginTop:8}},err),
       e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:16}},
-        e("button",{className:"btn btn-warning",style:{width:"100%"},onClick:go},"この理由で差し戻す"),
-        e("button",{onClick:onCancel,style:{width:"100%",padding:8,border:"none",background:"none",
-          color:"#94a3b8",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
+        e("button",{className:"btn btn-warning","data-testid":"reject-submit",style:{width:"100%",opacity:busy?.6:1},disabled:!!busy,onClick:go},busy?"送信中…":"この理由で差し戻す"),
+        e("button",{onClick:()=>{if(!busy)onCancel();},disabled:!!busy,style:{width:"100%",padding:8,border:"none",background:"none",
+          color:"#94a3b8",fontSize:12.5,cursor:busy?"default":"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
       )
     )
   );
@@ -1123,6 +1125,8 @@ function HelpModal({isAdmin,isOwner,onClose}){
        e("b",{key:"3"},"どちらも入力欄に入るだけで、提出はされません。"),"休憩を取らなかった日などは直してから「提出する」を押してください。お気に入りはどの端末でも同じものが出ます。"]),
     qa("パスワードを忘れた","オーナーに連絡してください。初期パスワードに戻してもらえます。"),
     qa("パスワードを変えたら、ほかの端末がログイン画面に戻った","パスワードを変えると、同じ人のほかの端末（スマホとパソコンなど）は自動でログアウトになります。新しいパスワードでログインし直してください。"),
+
+    qa("しばらく使わなかったら、ログイン画面に戻っていた","60日間使っていない端末は、自動でログアウトになります。もう一度ログインしてください（パスワードは変わりません）。使っている端末は、ログアウトするまでログインしたままです。"),
     qa("「勤務時間外の休憩があります」と出る","休憩の時間が、出勤〜退勤の外にはみ出しています。時刻を確認してください。"),
     qa("日付を変えたら入力が消えた","提出前に日付を変えると入力は消えます。確認が出たら「キャンセル」を押してください。"),
 
@@ -1220,7 +1224,8 @@ function HelpModal({isAdmin,isOwner,onClose}){
       qa("時給制と月給制を切り替えたい・月給額が変わった",
         ["従業員設定の「編集」で給与形態（時給／月給）や月給額を変えると、",e("b",{key:"1"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。",e("br",{key:"2"}),
          "選んだ月より前の月の表示（月次一覧・印刷）は変わりません。「来月分から」を選ぶと、月が替わったときに自動で切り替わります。",e("br",{key:"3"}),
-         "月給制から時給制に変えた月は、画面の集計は新しい時給で計算されますが、その月にすでに提出済みの日は、スプレッドシートの「日給」列が空欄のままになります。"]),
+
+         "選んだ月以降にすでに提出済みの日は、スプレッドシートの「時給」「日給」の列も新しい設定に合わせて書き換わります（時給制の月は計算し直し、月給制の月は空欄。月締め済みの月も含みます）。"]),
       qa("管理者を増やしたい",
         ["従業員設定で役割を「管理者」に変更し、担当店舗を選びます。",e("br",{key:"1"}),e("br",{key:"2"}),
          "同じ店舗に管理者が2人いると",e("b",{key:"3"},"お互いの勤怠を承認し合えます"),"。"]),
@@ -1757,7 +1762,16 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     if(empClosed(empId)){showToast("月締め済みです。月締めを解除してから差戻ししてください。","warning");return;}
     setRejectTarget({empId,date,idx:idx||0});
   };
+
+  const rejectBusyRef=useRef(false);
+  const [rejecting,setRejecting]=useState(false);
   const doReject=async(reason)=>{
+    if(rejectBusyRef.current||!rejectTarget)return;
+    rejectBusyRef.current=true;setRejecting(true);
+    try{ return await doRejectCore(reason); }
+    finally{ rejectBusyRef.current=false;setRejecting(false); }
+  };
+  const doRejectCore=async(reason)=>{
     const {empId,date,idx}=rejectTarget;
     const existing=records[empId]?.[date];
     const emp=[...employees,...(admins||[])].find(x=>x.id===empId);
@@ -1770,7 +1784,17 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     showToast("差し戻しました","warning");
   };
 
+  const undoBusyRef=useRef(new Set());
+  const [undoingKeys,setUndoingKeys]=useState([]);
+  const undoKeyOf=(r,idx)=>r.empId+"_"+r.date+"_"+(idx||0);
   const undoReject=async(r,idx)=>{
+    const k=undoKeyOf(r,idx);
+    if(undoBusyRef.current.has(k))return;
+    undoBusyRef.current.add(k);setUndoingKeys(a=>a.concat(k));
+    try{ return await undoRejectCore(r,idx); }
+    finally{ undoBusyRef.current.delete(k);setUndoingKeys(a=>a.filter(x=>x!==k)); }
+  };
+  const undoRejectCore=async(r,idx)=>{
     const rec=records[r.empId]?.[r.date];
     let ok;
     if(!rec||(!rec.clockIn&&!rec.clockOut)){
@@ -1977,7 +2001,8 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
       empName:nameOfStaff(rejectTarget.empId),
       date:rejectTarget.date,
       onSubmit:doReject,
-      onCancel:()=>setRejectTarget(null)
+      busy:rejecting,
+      onCancel:()=>{ if(!rejecting)setRejectTarget(null); }
     }),
 
     showOwnerPwModal&&e(OwnerPasswordModal,{
@@ -2108,7 +2133,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
                 can&&!closed&&e("button",{className:"btn btn-danger",style:{fontSize:11,padding:"4px 10px"},onClick:()=>askReject(r.empId,r.date,idx)},"差戻し"))
               :sg.status==="rejected"
                 ?e("div",{style:{display:"flex",gap:6}},
-                  can&&!closed&&e("button",{className:"btn btn-warning",style:{fontSize:11,padding:"4px 10px"},onClick:()=>undoReject(r,idx)},"差戻し取消"),
+                  can&&!closed&&e("button",{className:"btn btn-warning",style:{fontSize:11,padding:"4px 10px"},disabled:undoingKeys.includes(undoKeyOf(r,idx)),onClick:()=>undoReject(r,idx)},undoingKeys.includes(undoKeyOf(r,idx))?"送信中…":"差戻し取消"),
                   delBtn)
                 :e("div",{style:{display:"flex",gap:6}},
                   segHasData&&can&&!closed&&e("button",{className:"btn btn-success",style:{fontSize:11,padding:"4px 10px"},onClick:()=>approve(r.empId,r.date,idx)},"承認"),
