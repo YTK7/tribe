@@ -318,7 +318,30 @@ async function gasCall(action,data,label){
   },label);
 }
 async function gasGet(action,params={}){ return gasCall(action,params,"GET "+action); }
-async function gasPost(action,data={}){ return gasCall(action,data,"POST "+action); }
+
+let writeChain=Promise.resolve();
+let writeOutstanding=0;
+let writeEpoch=0;
+let onWriteQueueChange=null;
+const GAS_NO_QUEUE={login:true,checkPassword:true};
+const WRITE_CANCELLED_MSG="ログアウトしたため送信しませんでした";
+function writeWaitingCount(){return Math.max(0,writeOutstanding-1);}
+function notifyWriteQueue(){if(onWriteQueueChange){try{onWriteQueueChange(writeWaitingCount());}catch{}}}
+function cancelQueuedWrites(){writeEpoch++;}
+function gasPost(action,data={}){
+  if(GAS_NO_QUEUE[action])return gasCall(action,data,"POST "+action);
+  const epoch=writeEpoch;
+  writeOutstanding++;notifyWriteQueue();
+  const run=async()=>{
+    try{
+      if(epoch!==writeEpoch)return {success:false,cancelled:true,error:WRITE_CANCELLED_MSG};
+      return await gasCall(action,data,"POST "+action);
+    }finally{writeOutstanding--;notifyWriteQueue();}
+  };
+  const p=writeChain.then(run,run);
+  writeChain=p.then(()=>{},()=>{});
+  return p;
+}
 
 const RECORD_WINDOW_MONTHS=3;
 function monthKeyOf(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;}
@@ -1146,6 +1169,9 @@ function HelpModal({isAdmin,isOwner,onClose}){
        "・休憩が入っているか（長時間なのに休憩なしは要確認）",e("br",{key:"2"}),
        "・対象店舗が正しいか",e("br",{key:"3"}),
        "・出勤しているのに入力されていない日がないか"]),
+
+    qa("承認を続けて押したら、画面の下に「送信中… 残り○件」と出た",
+      "続けて押した操作を、1件ずつ順番にスプレッドシートへ送っています。表示が消えるまで、そのままお待ちください（消える前にページを閉じたりログアウトしたりすると、まだ送っていない分は承認されません）。何日分もまとめて承認するときは「✓ 承認待ちを一括承認」が早くて確実です。"),
     qa("他の店舗で働いた日・同じ日に2つの店舗で働いた日",
       ["承認・差戻しできるのは、",e("b",{key:"1"},"その日に働いた店舗の担当店長"),"です（オーナーは全部）。1店舗だけの日も同じです（例：モノレール所属の人がイベント出店で働いた日は、イベント出店の担当店長が承認）。他店舗の行には「○○の店長が承認」と表示されます。",e("br",{key:"2"}),
        "ただし、担当店長が1人もいない店舗（例：土木）で働いた日は、今までどおり所属店舗の店長が承認します。",e("br",{key:"2b"}),
@@ -1330,6 +1356,8 @@ function UpdateAppButton(){
     if(hasUnsavedEntryFlag&&!window.confirm(
       "入力中（未提出分）の内容が消えます。よろしいですか？\n※すでに保存・提出済みのデータは消えません。"
     ))return;
+
+    if(writeWaitingCount()>0){writeChain.then(refreshApp);return;}
     refreshApp();
   };
   return e("button",{
@@ -3416,6 +3444,12 @@ function App(){
   const queueStaffOp=op=>{pendingStaffOps.current=[...pendingStaffOps.current,op];lastStaffWriteAt.current=Date.now();};
   const staffSyncing=useRef(false);
   const [syncBusy,setSyncBusy]=useState(false);
+
+  const [writeWait,setWriteWait]=useState(0);
+  useEffect(()=>{
+    onWriteQueueChange=n=>setWriteWait(n);
+    return ()=>{onWriteQueueChange=null;};
+  },[]);
   useEffect(()=>{
     if(!pendingStaffOps.current.length)return;
     const ops=pendingStaffOps.current;
@@ -3444,7 +3478,7 @@ function App(){
   });
 
   useEffect(()=>{
-    const h=ev=>{if(staffSyncing.current){ev.preventDefault();ev.returnValue="";}};
+    const h=ev=>{if(staffSyncing.current||writeWaitingCount()>0){ev.preventDefault();ev.returnValue="";}};
     window.addEventListener("beforeunload",h);
     return ()=>window.removeEventListener("beforeunload",h);
   },[]);
@@ -3681,6 +3715,7 @@ function App(){
   };
 
   const clearDevice=cu=>{
+    cancelQueuedWrites();
     setAuthToken(null);
     setRecRaw(prev=>{
       const keep={};
@@ -3819,6 +3854,9 @@ function App(){
     const revertOnFail=!!(opt&&opt.revertOnFail);
     if(currentUser&&currentUser.role==="employee"&&rec.empId!==currentUser.id){showToast("他のユーザーのデータは編集できません","warning");return Promise.resolve(false);}
     const before=(records[rec.empId]||{})[rec.date];
+
+    const ep=writeEpoch,selfId=currentUser?currentUser.id:null;
+    const loggedOutSince=()=>ep!==writeEpoch&&rec.empId!==selfId;
     markLocalRecWrite(rec.empId,rec.date,true);
 
     const mark=ok=>setRecords(prev=>{
@@ -3833,6 +3871,8 @@ function App(){
       return gasPost("saveRecord",{record:{...rec,empName},log})
         .then(r=>{
           settleLocalRecWrite(rec.empId,rec.date);
+          if(r&&r.cancelled)return false;
+          if(loggedOutSince())return !!(r&&r.success!==false&&!r.refused);
 
           if(r&&r.refused){handleRefusal(r,[[rec.empId,rec.date,before]]);return false;}
           const ok=!!(r&&r.success!==false);
@@ -3840,7 +3880,7 @@ function App(){
           if(ok&&log)afterLogResult(r,log);
           return ok;
         })
-        .catch(e=>{console.error("GAS保存エラー:",e);settleLocalRecWrite(rec.empId,rec.date);if(revertOnFail)revertRecord(rec.empId,rec.date,before);else mark(false);return false;});
+        .catch(e=>{console.error("GAS保存エラー:",e);settleLocalRecWrite(rec.empId,rec.date);if(loggedOutSince())return false;if(revertOnFail)revertRecord(rec.empId,rec.date,before);else mark(false);return false;});
     }
     settleLocalRecWrite(rec.empId,rec.date);
     mark(true);
@@ -3898,6 +3938,7 @@ function App(){
 
   const saveRecords=async(recs,logs)=>{
     const befores=new Map(recs.map(rec=>[`${rec.empId}_${rec.date}`,(records[rec.empId]||{})[rec.date]]));
+    const ep=writeEpoch;
     recs.forEach(rec=>markLocalRecWrite(rec.empId,rec.date,true));
     setRecords(prev=>{
       const next={...prev};
@@ -3921,6 +3962,12 @@ function App(){
     const failAll=()=>{targets.forEach(rec=>{settleLocalRecWrite(rec.empId,rec.date);revertRecord(rec.empId,rec.date,befores.get(`${rec.empId}_${rec.date}`));});return targets.map(()=>false);};
     try{
       const r=targets.length?await gasPost("saveRecordsBatch",{records:payload,logs:targetLogs||undefined}):{success:true,results:[]};
+      if(ep!==writeEpoch){
+
+        targets.forEach(rec=>settleLocalRecWrite(rec.empId,rec.date));
+        const oks=(r&&r.success!==false&&Array.isArray(r.results))?targets.map((rec,i)=>!!(r.results[i]&&r.results[i].success)):targets.map(()=>false);
+        return {total:oks.length,ok:oks.filter(Boolean).length,allOk:oks.every(Boolean)};
+      }
       if(r&&r.success===false&&!r.refused&&/不明なaction/.test(String(r.error||""))){
 
         results=await Promise.all(targets.map((rec,i)=>gasPost("saveRecord",{record:payload[i]})
@@ -4058,7 +4105,11 @@ function App(){
 
     syncBusy&&e("div",{style:{position:"fixed",bottom:16,left:"50%",transform:"translateX(-50%)",
       background:"#1e3a5f",color:"white",padding:"9px 18px",borderRadius:20,fontSize:13,
-      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"保存中… そのままお待ちください")
+      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"保存中… そのままお待ちください"),
+
+    writeWait>0&&e("div",{className:"no-print","data-testid":"write-queue",style:{position:"fixed",bottom:syncBusy?58:16,left:"50%",transform:"translateX(-50%)",
+      background:"#1e3a5f",color:"white",padding:"9px 18px",borderRadius:20,fontSize:13,width:"max-content",maxWidth:"calc(100vw - 24px)",textAlign:"center",
+      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"送信中… 残り"+writeWait+"件。そのままお待ちください")
   );
 
   return e("div",{style:{fontFamily:"'Noto Sans JP',sans-serif",minHeight:"100vh",background:"#f0f2f5"}},
@@ -4072,7 +4123,10 @@ function App(){
         lastLoadedAt&&e("span",{style:{fontSize:10.5,color:"rgba(255,255,255,.65)"}},
           "（"+lastLoadedAt.getHours()+":"+String(lastLoadedAt.getMinutes()).padStart(2,"0")+"時点）"),
         e("button",{style:{fontSize:12,padding:"5px 12px",background:"transparent",color:"white",border:"1px solid rgba(255,255,255,.4)",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},
-          onClick:()=>{saveLS("kintai_session",{empId:currentUser.id,role:currentUser.role,view:"login",ts:Date.now()});setCurrentUser(null);setView("login");}},"⌂ ログアウト"),
+          onClick:()=>{
+
+            if(writeWaitingCount()>0){showToast("送信中の操作が残り"+writeWaitingCount()+"件あります。画面の下の「送信中…」が消えてから、もう一度押してください。","warning");return;}
+            saveLS("kintai_session",{empId:currentUser.id,role:currentUser.role,view:"login",ts:Date.now()});setCurrentUser(null);setView("login");}},"⌂ ログアウト"),
 
         view==="employee"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(124,58,237,.6)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("dashboard")},"📊 ダッシュボード"),
         view==="dashboard"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(255,255,255,.2)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("employee")},"← マイ勤怠")
@@ -4111,7 +4165,11 @@ function App(){
 
     syncBusy&&e("div",{style:{position:"fixed",bottom:16,left:"50%",transform:"translateX(-50%)",
       background:"#1e3a5f",color:"white",padding:"9px 18px",borderRadius:20,fontSize:13,
-      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"保存中… そのままお待ちください")
+      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"保存中… そのままお待ちください"),
+
+    writeWait>0&&e("div",{className:"no-print","data-testid":"write-queue",style:{position:"fixed",bottom:syncBusy?58:16,left:"50%",transform:"translateX(-50%)",
+      background:"#1e3a5f",color:"white",padding:"9px 18px",borderRadius:20,fontSize:13,width:"max-content",maxWidth:"calc(100vw - 24px)",textAlign:"center",
+      fontWeight:700,zIndex:1200,boxShadow:"0 2px 10px rgba(0,0,0,.25)"}},"送信中… 残り"+writeWait+"件。そのままお待ちください")
   );
 }
 
