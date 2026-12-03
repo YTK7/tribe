@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -399,6 +400,10 @@ function postLog(log){
   }).catch(e=>{console.error("履歴の記録に失敗:",e);if(onLogFailed)onLogFailed(log.action);return false;});
 }
 
+(function removeStaleMarkers(){
+  try{["kintai_data_version","kintai_staff_loaded"].forEach(k=>localStorage.removeItem(k));}catch{}
+})();
+
 (function purgeIfLoggedOut(){
   try{
     if(localStorage.getItem("kintai_token"))return;
@@ -413,7 +418,7 @@ function postLog(log){
     const old=[];
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("kintai_admin_closed_")===0)old.push(k);}
     old.forEach(k=>localStorage.removeItem(k));
-    ["kintai_employees","kintai_admins","kintai_staff_loaded","kintai_session"].forEach(k=>localStorage.removeItem(k));
+    ["kintai_employees","kintai_admins","kintai_session"].forEach(k=>localStorage.removeItem(k));
     localStorage.setItem("kintai_records",JSON.stringify(keep));
   }catch{}
 })();
@@ -903,6 +908,12 @@ function expandDayRows(r){
   return {perRowStatus:false,rows};
 }
 
+const NOTE_MAX=200, REASON_FREE_MAX=200;
+function LimitHint({text,max,label}){
+  if(String(text||"").length<max)return null;
+  return e("div",{"data-testid":"limit-hint",style:{fontSize:11.5,color:"#b45309",fontWeight:700,marginTop:4}},label+"は"+max+"文字までです");
+}
+
 const REJECT_REASONS=["時刻が違う","休憩が抜けている","店舗が違う","入力もれがある","その他"];
 
 function RejectModal({empName,date,onSubmit,onCancel,busy}){
@@ -913,6 +924,7 @@ function RejectModal({empName,date,onSubmit,onCancel,busy}){
     if(busy)return;
     if(!picked){setErr("理由を選んでください");return;}
     if(picked==="その他"&&!free.trim()){setErr("内容を入力してください");return;}
+    if(free.trim().length>REASON_FREE_MAX){setErr("理由は"+REASON_FREE_MAX+"文字までです");return;}
     onSubmit(free.trim()?picked+"："+free.trim():picked);
   };
   return e("div",{style:{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1000,
@@ -931,10 +943,11 @@ function RejectModal({empName,date,onSubmit,onCancel,busy}){
       ),
       e("div",{style:{fontSize:12,color:"#64748b",fontWeight:700,marginBottom:6}},
         picked==="その他"?"内容（必須）":"補足（任意）"),
-      e("textarea",{value:free,onChange:ev=>{setFree(ev.target.value);setErr(null);},
+      e("textarea",{value:free,maxLength:REASON_FREE_MAX,onChange:ev=>{setFree(ev.target.value);setErr(null);},
         placeholder:"例）退勤が22時になっていますが、23時では？",
         style:{width:"100%",padding:"10px 12px",border:"1.5px solid #d1d5db",borderRadius:8,
           fontFamily:"inherit",fontSize:14,resize:"vertical",minHeight:70,outline:"none"}}),
+      e(LimitHint,{text:free,max:REASON_FREE_MAX,label:"理由"}),
       err&&e("p",{style:{color:"#dc2626",fontSize:12,fontWeight:700,marginTop:8}},err),
       e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:16}},
         e("button",{className:"btn btn-warning","data-testid":"reject-submit",style:{width:"100%",opacity:busy?.6:1},disabled:!!busy,onClick:go},busy?"送信中…":"この理由で差し戻す"),
@@ -1000,7 +1013,7 @@ function OwnerDeleteModal({currentUser,empName,rec,idx,busy,onSubmit,onCancel}){
             border:"1.5px solid "+(picked===r?"#991b1b":"#cbd5e1"),
             background:picked===r?"#991b1b":"white",color:picked===r?"white":"#475569"}},r))
       ),
-      e("textarea",{value:free,onChange:ev=>{setFree(ev.target.value);setErr(null);},
+      e("textarea",{value:free,maxLength:REASON_FREE_MAX,onChange:ev=>{setFree(ev.target.value);setErr(null);},
         placeholder:picked==="その他"?"内容（必須）":"補足（任意）",
         style:{width:"100%",padding:"9px 12px",border:"1.5px solid #d1d5db",borderRadius:8,
           fontFamily:"inherit",fontSize:14,resize:"vertical",minHeight:56,outline:"none",marginBottom:12}}),
@@ -1369,7 +1382,7 @@ function UpdateAppButton(){
   },"🔄 最新の状態に更新");
 }
 
-function LoginScreen({onLoggedIn,ready,loadFailed,onRetry,reloading}){
+function LoginScreen({onLoggedIn}){
   const [loginId,setLoginId]=useState("");
   const [pw,setPw]=useState("");
   const [showPw,setShowPw]=useState(false);
@@ -1409,9 +1422,8 @@ function LoginScreen({onLoggedIn,ready,loadFailed,onRetry,reloading}){
             e("input",{type:"checkbox",checked:showPw,onChange:ev=>setShowPw(ev.target.checked)}),"パスワードを表示"
           ),
           err&&e("p",{style:{color:"#dc2626",fontSize:12,fontWeight:700,marginBottom:12,textAlign:"center"}},err),
-          e("button",{className:"btn btn-primary","data-testid":"login-btn",style:{width:"100%",padding:"12px",opacity:ready?1:.6},onClick:doLogin,disabled:busy||!ready},
-            busy?"確認中…":ready?"ログイン":loadFailed?"従業員情報を読み込めていません":"従業員情報を読み込み中…"),
-          !ready&&loadFailed&&e("button",{className:"btn btn-outline","data-testid":"login-retry",style:{width:"100%",padding:"10px",marginTop:8},disabled:reloading,onClick:onRetry},reloading?"読み込み中…":"再読み込み"),
+          e("button",{className:"btn btn-primary","data-testid":"login-btn",style:{width:"100%",padding:"12px"},onClick:doLogin,disabled:busy},
+            busy?"確認中…":"ログイン"),
           e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:14,textAlign:"center",lineHeight:1.6}},"パスワードを忘れた場合は管理者（オーナー）にリセットを依頼してください")
         )
       )
@@ -2293,7 +2305,8 @@ function SubStoreEditor({idx,seg,status,rejectReason,disabled,canRemove,isBi,all
       "⚠ "+L("出勤が前の店舗の勤務時間と重なっています","Clock-in overlaps the previous store",isBi)+"（"+prevSeg.clockIn+"〜"+prevSeg.clockOut+"）"),
     rangeRows("breaks",L("休憩時間","Break",isBi)),
     isMono&&rangeRows("travelTimes",L("移動時間","Travel Time",isBi)),
-    e("input",{type:"text",value:seg.note,onChange:ev=>upd({note:ev.target.value}),className:"input-field",placeholder:L("店舗"+num+"の備考（任意）","Note for store "+(idx+1)+" (optional)",isBi),disabled})
+    e("input",{type:"text",value:seg.note,maxLength:NOTE_MAX,onChange:ev=>upd({note:ev.target.value}),className:"input-field",placeholder:L("店舗"+num+"の備考（任意）","Note for store "+(idx+1)+" (optional)",isBi),disabled}),
+    e(LimitHint,{text:seg.note,max:NOTE_MAX,label:"備考"})
   );
 }
 
@@ -2833,7 +2846,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
         ),
 
         e("div",{style:{marginBottom:16}},
-          e("input",{type:"text",value:form.note,onChange:ev=>setForm(f=>({...f,note:ev.target.value})),className:"input-field",placeholder:(extra.length||isMultiSeg(rec))?L("店舗①の備考（任意）","Note for store 1 (optional)",isBi):L("備考（任意）","Note (optional)",isBi),disabled:!canEdit0})
+          e("input",{type:"text","data-testid":"note-1",value:form.note,maxLength:NOTE_MAX,onChange:ev=>setForm(f=>({...f,note:ev.target.value})),className:"input-field",placeholder:(extra.length||isMultiSeg(rec))?L("店舗①の備考（任意）","Note for store 1 (optional)",isBi):L("備考（任意）","Note (optional)",isBi),disabled:!canEdit0}),
+          e(LimitHint,{text:form.note,max:NOTE_MAX,label:"備考"})
         ),
 
         ...extra.map((sg,i)=>e(SubStoreEditor,{key:"ex"+i,idx:i+1,seg:sg,status:segStatus(i+1),rejectReason:savedSegs&&savedSegs[i+1]?savedSegs[i+1].rejectReason:"",
@@ -3299,6 +3313,8 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
 
             if(isLastOwner(emp)&&upd.role!=="superadmin"){showToast("オーナーが1人もいなくなるため、役割を変更できません。先に別の人をオーナーにしてください。","warning");return false;}
 
+            if(upd.role==="admin"&&!(upd.managedStores&&upd.managedStores.length)){showToast("担当店舗を1つ以上選んでください","warning");return false;}
+
             const cDaily=normCommuteDaily(upd.commuteDaily);
             if(upd.commute&&!(cDaily>0)){showToast("交通費の日額を入力してください","warning");return false;}
 
@@ -3335,8 +3351,8 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
             const wasAdmin=admins.some(x=>x.id===upd.id);
             const shouldBeAdmin=upd.role!=="employee";
 
-            if(shouldBeAdmin&&(!upd.managedStores||upd.managedStores.length===0)){
-              upd={...upd,managedStores:upd.role==="superadmin"?ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s)):[upd.store]};
+            if(upd.role==="superadmin"&&(!upd.managedStores||upd.managedStores.length===0)){
+              upd={...upd,managedStores:ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s))};
             }
             if(!shouldBeAdmin)upd={...upd,managedStores:undefined};
 
@@ -3511,7 +3527,7 @@ function App(){
 
   const [lastLoadedAt,setLastLoadedAt]=useState(null);
 
-  const [closesVersion,setClosesVersion]=useState(0);
+  const [,setClosesVersion]=useState(0);
   const retryLoad=async()=>{
     if(!reloadFromGAS.current)return;
     setReloading(true);
@@ -3729,7 +3745,7 @@ function App(){
       const old=[];
       for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("kintai_admin_closed_")===0)old.push(k);}
       old.forEach(k=>localStorage.removeItem(k));
-      ["kintai_employees","kintai_admins","kintai_staff_loaded","kintai_session"].forEach(k=>localStorage.removeItem(k));
+      ["kintai_employees","kintai_admins","kintai_session"].forEach(k=>localStorage.removeItem(k));
     }catch{}
   };
 
@@ -4087,7 +4103,7 @@ function App(){
   };
 
   if(view==="login"||!currentUser)return e("div",null,
-    e(LoginScreen,{onLoggedIn:handleLoggedIn,ready:true,loadFailed:false,onRetry:retryLoad,reloading}),
+    e(LoginScreen,{onLoggedIn:handleLoggedIn}),
 
     loadFailed&&e("div",{className:"no-print",style:{background:"#fee2e2",borderBottom:"2px solid #fca5a5",
       padding:"10px 16px",fontSize:12.5,color:"#991b1b",fontWeight:700,display:"flex",
@@ -4126,7 +4142,7 @@ function App(){
           onClick:()=>{
 
             if(writeWaitingCount()>0){showToast("送信中の操作が残り"+writeWaitingCount()+"件あります。画面の下の「送信中…」が消えてから、もう一度押してください。","warning");return;}
-            saveLS("kintai_session",{empId:currentUser.id,role:currentUser.role,view:"login",ts:Date.now()});setCurrentUser(null);setView("login");}},"⌂ ログアウト"),
+            setCurrentUser(null);setView("login");}},"⌂ ログアウト"),
 
         view==="employee"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(124,58,237,.6)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("dashboard")},"📊 ダッシュボード"),
         view==="dashboard"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(255,255,255,.2)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("employee")},"← マイ勤怠")
@@ -4144,8 +4160,8 @@ function App(){
     ),
     e("div",{style:{maxWidth:1100,margin:"0 auto",padding:"24px 20px"}},
       e("div",null,
-          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,onBack:handleBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,closesVersion,ensureMonthLoaded,saveFavTimes,changePassword}),
-          (view==="dashboard")&&currentUser.role==="superadmin"&&e(AdminDashboard,{employees,setEmployees,admins,setAdmins,queueStaffOp,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,currentUser,setCurrentUser,setView,closesVersion,applyWage,changePassword,resetStaffPassword,addStaff})
+          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,onBack:handleBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword}),
+          (view==="dashboard")&&currentUser.role==="superadmin"&&e(AdminDashboard,{employees,setEmployees,admins,setAdmins,queueStaffOp,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,currentUser,setCurrentUser,setView,applyWage,changePassword,resetStaffPassword,addStaff})
         )
     ),
 
