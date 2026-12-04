@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/FPiSeDl/3FOynI+JEVFXWewQJGZcyC+Zoyv0T4DVuU=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -448,7 +449,9 @@ async function applyCloseMany(closed,empIds,month,body){
   keys.forEach(k=>{ if(closed)closedSet.add(k); else closedSet.delete(k); localCloseWrites.set(k,{closed,at:Date.now(),pending:true}); });
   let ok=false,r=null;
   try{
-    r=await gasPost(closed?"setCloseBatch":"unsetCloseBatch",{empIds,month,...body});
+
+    const batchBody={...body};delete batchBody.by;
+    r=await gasPost(closed?"setCloseBatch":"unsetCloseBatch",{empIds,month,...batchBody});
     if(r&&r.success===false&&!r.refused&&/不明なaction/.test(String(r.error||""))){
 
       const rs=await Promise.all(empIds.map(id=>gasPost(closed?"setClose":"unsetClose",closed?{empId:id,month,by:body.by,byId:body.byId,passHash:body.passHash}:{empId:id,month,byId:body.byId,passHash:body.passHash}).then(x=>!!(x&&x.success!==false)).catch(()=>false)));
@@ -3724,7 +3727,7 @@ function App(){
     lastStaffWriteAt.current=Date.now();
     put(favs);
     let r=null;
-    try{r=await gasPost("saveFavTimes",{empId:cu.id,passHash:cu.passHash,favs});}catch(err){r=null;}
+    try{r=await gasPost("saveFavTimes",{empId:cu.id,favs});}catch(err){r=null;}
     lastStaffWriteAt.current=Date.now();
     if(!(r&&r.success!==false))put(before);
     return r||{success:false};
@@ -3779,10 +3782,10 @@ function App(){
     const cu=currentUserRef.current;
     if(!cu)return false;
     const inAdmins=admins.some(x=>x.id===cu.id);
-    const oldHash=cu.passHash==null?await sha256(INITIAL_PASSWORD):cu.passHash;
     lastStaffWriteAt.current=Date.now();
     let r=null;
-    try{r=await gasPost("setPassword",{empId:cu.id,oldHash,newHash});}catch(err){r=null;}
+
+    try{r=await gasPost("setPassword",{empId:cu.id,newHash});}catch(err){r=null;}
     lastStaffWriteAt.current=Date.now();
     const apply=()=>{
 
@@ -3802,10 +3805,10 @@ function App(){
     const cu=currentUserRef.current;
     if(!cu||!emp)return false;
     const inAdmins=admins.some(x=>x.id===emp.id);
-    const passHash=cu.passHash==null?await sha256(INITIAL_PASSWORD):cu.passHash;
     lastStaffWriteAt.current=Date.now();
     let r=null;
-    try{r=await gasPost("resetPassword",{empId:emp.id,byId:cu.id,passHash});}catch(err){r=null;}
+
+    try{r=await gasPost("resetPassword",{empId:emp.id});}catch(err){r=null;}
     lastStaffWriteAt.current=Date.now();
     const apply=()=>{
       (inAdmins?setAdmins:setEmployees)(prev=>prev.map(x=>x.id===emp.id?{...x,passHash:null}:x));
@@ -3911,8 +3914,7 @@ function App(){
       ?makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","給与形態の変更（"+(payAt({payHist},fromMonth).type==="monthly"?"月給制":"時給制 ¥"+(payAt({payHist},fromMonth).hourlyWage||0).toLocaleString())+"）に合わせて時給・日給の列を直す")
       :makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","¥"+oldWage.toLocaleString()+" → ¥"+newWage.toLocaleString());
 
-    const ownerHash=(currentUser&&currentUser.passHash!=null)?currentUser.passHash:await sha256(INITIAL_PASSWORD);
-    const r=await gasPost("applyWage",{empId:emp.id,fromMonth,hourlyWage:newWage,byId:currentUser?.id,passHash:ownerHash,log,...(byHist?{payHist}:{})});
+    const r=await gasPost("applyWage",{empId:emp.id,fromMonth,hourlyWage:newWage,log,...(byHist?{payHist}:{})});
     if(r&&/不明なaction/.test(String(r.error||""))){
       showToast("時給は保存しましたが、過去の記録の計算し直しはできませんでした（GASが古い版です。GASを更新してください）","warning");return false;
     }
