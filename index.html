@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/FPiSeDl/3FOynI+JEVFXWewQJGZcyC+Zoyv0T4DVuU=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SFe/J8V4VXtRLijvqd/g2nrkOld+0/gey8pR43nQJHk=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -57,6 +57,24 @@ input[type="time"],input[type="date"],input[type="month"]{
 .tab.active{color:#1e3a5f;border-bottom-color:#1e3a5f}
 .emp-tab{text-align:center;line-height:1.35}
 .sticky-op{position:sticky;right:0;background:#fff;z-index:1;box-shadow:-6px 0 6px -6px rgba(0,0,0,.25)}
+.back-scroll{max-height:70vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;width:fit-content;max-width:100%}
+.back-tbl{border-collapse:separate;border-spacing:0}
+.back-tbl tbody td,.back-tbl thead th{text-align:center}
+.back-tbl th,.back-tbl td{padding:6px 10px;font-size:13px;border-bottom:1px solid #f1f5f9;background:#fff;color:#1e3a5f}
+.back-tbl thead th{position:sticky;top:0;z-index:2;background:#f8fafc;font-size:12px;font-weight:700;text-align:center;border-bottom:2px solid #e2e8f0;white-space:nowrap;height:34px}
+.back-tbl thead tr.bk-sub th{top:34px;color:#64748b;font-size:11px;height:auto}
+.back-tbl .bk-date{position:sticky;left:0;z-index:1;white-space:nowrap;font-weight:600;width:130px;min-width:96px;text-align:left;box-shadow:6px 0 6px -6px rgba(0,0,0,.2)}
+.back-tbl thead .bk-date{z-index:3}
+.back-tbl tbody tr.bk-sat td{background:#f5f8ff}.back-tbl tbody tr.bk-sat .bk-date{color:#2563eb}
+.back-tbl tbody tr.bk-sun td{background:#fff5f5}.back-tbl tbody tr.bk-sun .bk-date{color:#dc2626}
+.back-tbl .bk-amt{width:110px;text-align:right;padding:6px 8px}
+.back-tbl .bk-amt:disabled{background:#f1f5f9;color:#94a3b8}
+.back-tbl tfoot td{position:sticky;z-index:2;font-weight:700;text-align:right;white-space:nowrap;border-top:2px solid #e2e8f0;vertical-align:top}
+.back-tbl tfoot .bk-date{z-index:3;text-align:left;color:#64748b;font-size:12px}
+.back-tbl tfoot tr.bk-total td{bottom:100px;height:44px;background:#f8fafc;font-size:14px}
+.back-tbl tfoot tr.bk-all td{bottom:44px;height:56px;background:#f1f5f9;font-size:14px}
+.back-tbl tfoot tr.bk-reward td{bottom:0;height:44px;background:#ecfdf5;color:#059669;font-size:15px}
+.back-tbl .bk-note{font-size:10px;color:#64748b;font-weight:600;line-height:1.4;margin-top:2px}
 .input-field{min-width:0}
 @media(min-width:601px) and (max-width:900px){.stat-grid{grid-template-columns:repeat(3,1fr)!important}}
 .table{width:100%;border-collapse:collapse}
@@ -676,7 +694,9 @@ function commuteText(c){return c.days+"日 × ¥"+c.daily.toLocaleString()+" ＝
 const isRetiredAt=(emp,month)=>!!(emp&&emp.retired&&/^\d{4}-\d{2}$/.test(String(emp.retired))&&String(month||"")>String(emp.retired));
 const activeIn=(list,month)=>(list||[]).filter(x=>!isRetiredAt(x,month));
 
-const staffPayload=emp=>({...emp,retired:emp.retired||"",passOp:"keep"});
+const staffPayload=emp=>({...emp,retired:emp.retired||"",passOp:"keep",
+
+  back:!!(emp.back&&(emp.backStores||[]).length),backStores:emp.back?(emp.backStores||[]):[]});
 
 const numOrNull=v=>{const n=Number(v);return (v==null||v===""||!Number.isFinite(n)||n<0)?null:n;};
 function payHistOf(emp){
@@ -1211,6 +1231,12 @@ function HelpModal({isAdmin,isOwner,onClose}){
     box("warn",[e("b",{key:"b"},"承認待ち・差戻し中が残っていると締められません。"),e("br",{key:"br"}),
       "すべて承認するか、不要なら取り消してから実行してください。店長ご自身の勤怠は、他の管理者かオーナーに承認してもらってから締めてください。"]),
     box("info","締めたあとに修正が必要になったら、月締めを解除すれば元に戻せます（解除はオーナーのみ）。"),
+
+    qa("お酒バックを入力する（担当店舗にバック対象者がいる店長・オーナー）",
+      [tag("🍶 お酒バック計算"),"を開き、月と店舗を選びます。縦が日付、横がその店舗のバック対象者です。金額を入れると",e("b",{key:"1"},"自動で保存"),"されます（右上に「✓ 保存しました」と出ます）。",e("br",{key:"2"}),
+       "一番下に「この店舗の合計」「全店舗の合計」（2店舗以上でバックがある人は店舗ごとの内訳つき）「報酬」（全店舗の合計の10％・1円未満切り上げ）が出ます。",e("br",{key:"3"}),
+       "バック対象者は、オーナーが",tag("👥 従業員設定"),"の「お酒バック」の欄で決めます（「対象」にチェック → バック対象店舗を選ぶ。複数選べます）。",e("br",{key:"4"}),
+       "月締めした人の列は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。"]),
 
     h(4,"集計を確認・印刷する"),
     p([tag("📊 月次一覧"),"で、従業員ごとの合計が見られます。"]),
@@ -2433,7 +2459,7 @@ function ResetButton({date,onConfirm}){
   return e("button",{className:"btn btn-danger",style:{fontSize:13,padding:"7px 16px"},onClick:()=>setConfirming(true)},"リセット");
 }
 
-function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword}){
+function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,backTabStores=[]}){
   const isAdmin=currentUser.role==="admin"||currentUser.role==="superadmin";
   const canSeePay=currentUser.role==="admin"||currentUser.role==="superadmin";
   const isBi=currentUser.bilingual===true||BILINGUAL_IDS.includes(currentUser.id);
@@ -2448,6 +2474,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   },[]);
   const [form,setForm]=useState({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
   const [activeTab,setActiveTab]=useState("today");
+
+  useEffect(()=>{ if(activeTab==="back"&&!(isAdmin&&backTabStores.length>0))setActiveTab("today"); },[activeTab,isAdmin,backTabStores.length]);
   const [showPinChange,setShowPinChange]=useState(currentUser.passHash==null);
 
   useEffect(()=>{ if(currentUser.passHash==null)setShowPinChange(true); },[currentUser.passHash]);
@@ -2716,6 +2744,9 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   const tabs=[[("today"),LB("📅 日次入力","Daily Input",isBi)],[("monthly"),LB("📊 月次一覧","Monthly",isBi)]];
   if(isAdmin)tabs.push([("approval"),LB("✅ 承認管理","Approval",isBi)]);
 
+  const showBackTab=isAdmin&&backTabStores.length>0;
+  if(showBackTab)tabs.push([("back"),LB("🍶 お酒バック計算","Drink Back",isBi)]);
+
   return e("div",null,
     showPinChange&&e(PasswordChangeModal,{currentUser,isForced:currentUser.passHash==null,
       onCancel:()=>{
@@ -2965,10 +2996,185 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
       activeTab==="monthly"&&e(MonthlyTable,{summary,currentUser,selectedMonth,isMgrClosed:isAdminClosed(currentUser.id,selectedMonth)}),
 
-      activeTab==="approval"&&isAdmin&&e(ApprovalTab,{currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded})
+      activeTab==="approval"&&isAdmin&&e(ApprovalTab,{currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded}),
+
+      activeTab==="back"&&showBackTab&&e(BackTab,{currentUser,selectedMonth,showToast})
     ),
     e("div",{style:{marginTop:16},className:"no-print"},e("button",{className:"btn btn-outline",onClick:()=>window.print()},L("🖨 月次一覧を印刷","🖨 Print Monthly",isBi))),
     e(PrintSummary,{summary,selectedMonth,isAdmin:canSeePay})
+  );
+}
+
+const BACK_MAX_YEN=999999;
+const BACK_SAVE_DELAY_MS=800;
+const backReward=total=>Math.ceil((Number(total)||0)/10);
+
+function parseBackYen(text){
+  const t=String(text==null?"":text).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[,，円¥￥\s]/g,"");
+  if(t==="")return 0;
+  return /^\d+$/.test(t)?Number(t):NaN;
+}
+function BackTab({currentUser,selectedMonth,showToast}){
+  const [month,setMonth]=useState(selectedMonth||monthKeyOf(new Date()));
+  const [store,setStore]=useState("");
+  const [data,setData]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [loadErr,setLoadErr]=useState("");
+  const [vals,setVals]=useState({});
+  const [texts,setTexts]=useState({});
+  const [bad,setBad]=useState({});
+  const [status,setStatus]=useState("idle");
+  const pending=useRef(new Map());
+  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),loadSeq=useRef(0),monthRef=useRef(month);
+  monthRef.current=month;
+  const kOf=(st,id,d)=>st+"|"+id+"|"+d;
+
+  const load=async(m,keepStore)=>{
+    const seq=++loadSeq.current;
+    setLoading(true);setLoadErr("");
+    const r=await gasGet("getBacks",{month:m});
+    if(!mounted.current||seq!==loadSeq.current)return;
+    setLoading(false);
+    if(!r||r.success===false){setLoadErr(r&&r.refused?String(r.error||"見られません"):"読み込めませんでした。通信環境を確認して、もう一度お試しください。");return;}
+    const v={};
+    (r.entries||[]).forEach(x=>{ if(x&&Number(x.amount)>0)v[kOf(x.store,x.empId,x.day)]=Number(x.amount); });
+
+    pending.current.forEach(p=>{ if(p.month===m)v[kOf(p.store,p.empId,p.day)]=p.amount; });
+    setVals(v);setTexts({});setBad({});
+    const stores=sortStores(r.stores||[]);
+    setData({...r,stores});
+    setStore(prev=>{const want=keepStore||prev;return stores.includes(want)?want:(stores[0]||"");});
+  };
+  const sortStores=list=>[...list].sort((a,b)=>{const ia=ALL_STORES.indexOf(a),ib=ALL_STORES.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib);});
+
+  const flush=async()=>{
+    if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    if(saving.current||pending.current.size===0)return;
+    saving.current=true;
+    try{
+      while(pending.current.size>0){
+        const first=pending.current.values().next().value;
+        const batch=[...pending.current.entries()].filter(([,p])=>p.month===first.month&&p.store===first.store);
+        if(mounted.current)setStatus("saving");
+        const r=await gasPost("saveBacks",{month:first.month,store:first.store,items:batch.map(([,p])=>({empId:p.empId,day:p.day,amount:p.amount}))});
+        if(r&&r.cancelled){pending.current.clear();return;}
+        if(r&&r.success!==false){
+
+          batch.forEach(([k,p])=>{const now=pending.current.get(k);if(now&&now.amount===p.amount)pending.current.delete(k);});
+          continue;
+        }
+        if(r&&r.refused){
+          batch.forEach(([k])=>pending.current.delete(k));
+          if(mounted.current){showToast(refusalText(r.error||"保存できませんでした"),"warning");setStatus("idle");load(monthRef.current);}
+          continue;
+        }
+        if(mounted.current)setStatus("error");
+        return;
+      }
+      if(mounted.current)setStatus("saved");
+    }finally{saving.current=false;}
+  };
+  const schedule=()=>{ if(timer.current)clearTimeout(timer.current); timer.current=setTimeout(()=>{timer.current=null;flush();},BACK_SAVE_DELAY_MS); };
+
+  useEffect(()=>{ load(month); },[month]);
+  useEffect(()=>{
+    mounted.current=true;
+
+    const warn=ev=>{ if(pending.current.size>0||saving.current){ev.preventDefault();ev.returnValue="";} };
+    window.addEventListener("beforeunload",warn);
+    return()=>{ mounted.current=false;window.removeEventListener("beforeunload",warn);flush(); };
+  },[]);
+  useEffect(()=>{ if(status!=="saved")return; const t=setTimeout(()=>{ if(mounted.current)setStatus(s=>s==="saved"?"idle":s); },2000); return()=>clearTimeout(t); },[status]);
+
+  const [y,mo]=month.split("-").map(Number);
+  const dim=(y&&mo)?new Date(y,mo,0).getDate():0;
+  const list=(data&&data.staff&&data.staff[store])||[];
+  const closed=(data&&data.closed)||{};
+  const canEdit=p=>p.editable&&!closed[String(p.id)];
+  const onInput=(p,d,text)=>{
+    const k=kOf(store,p.id,d);
+    setTexts(t=>({...t,[k]:text}));
+    const n=parseBackYen(text);
+    if(!Number.isFinite(n)||n>BACK_MAX_YEN){setBad(b=>({...b,[k]:true}));return;}
+    setBad(b=>{if(!b[k])return b;const c={...b};delete c[k];return c;});
+    setVals(v=>{const c={...v};if(n>0)c[k]=n;else delete c[k];return c;});
+    pending.current.set(month+"|"+k,{month,store,empId:p.id,day:d,amount:n});
+    schedule();
+  };
+  const onBlur=(p,d)=>{
+    const k=kOf(store,p.id,d);
+    if(!bad[k])setTexts(t=>{const c={...t};delete c[k];return c;});
+
+  };
+  const changeMonth=m=>{ if(!m||m===month)return; flush(); setMonth(m); };
+  const changeStore=st=>{ flush(); setStore(st); };
+
+  const sumOf=(id,st)=>{let t=0;for(let d=1;d<=dim;d++)t+=vals[kOf(st,id,d)]||0;return t;};
+  const storesOf=id=>{
+    const set=new Set(((data&&data.backStoresOf&&data.backStoresOf[String(id)])||[]));
+    Object.keys(vals).forEach(k=>{const [st,i]=k.split("|");if(i===String(id)&&vals[k]>0)set.add(st);});
+    return sortStores([...set]);
+  };
+  const WD=["日","月","火","水","木","金","土"];
+  const statusText={saving:"保存中…",saved:"✓ 保存しました",error:"⚠ 保存できませんでした"}[status]||"";
+  const yen=n=>"¥"+(n||0).toLocaleString();
+
+  return e("div",{"data-testid":"back-tab"},
+    e("div",{style:{display:"flex",gap:10,flexWrap:"wrap",alignItems:"flex-end",marginBottom:12}},
+      e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"月"),
+        e("input",{type:"month","data-testid":"back-month",value:month,onChange:ev=>changeMonth(ev.target.value),className:"input-field",style:{padding:"6px 10px",width:160}})),
+      data&&data.stores.length>0&&e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"店舗"),
+        e("select",{"data-testid":"back-store",value:store,onChange:ev=>changeStore(ev.target.value),className:"input-field",style:{padding:"6px 10px"}},
+          data.stores.map(st=>e("option",{key:st,value:st},st))))
+    ),
+    loading&&!data&&e("div",{style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},loadErr,
+      e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px"},onClick:()=>load(month)},"再読み込み")),
+    data&&!list.length&&!loadErr&&e("div",{"data-testid":"back-empty",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},
+      data.stores.length?"この店舗には、この月のバック対象者がいません。":"この月にお酒バックの対象者がいる担当店舗はありません。"),
+    data&&list.length>0&&e("div",null,
+      e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8,marginBottom:8}},
+        e("div",{style:{fontWeight:700,fontSize:14,color:"#1e3a5f"}},store+"　"+y+"年"+mo+"月のお酒バック（"+list.length+"名）"),
+        e("div",{style:{display:"flex",alignItems:"center",gap:8}},
+          e("span",{"data-testid":"back-status",style:{fontSize:12,fontWeight:700,color:status==="error"?"#dc2626":status==="saving"?"#d97706":"#059669"}},statusText),
+          status==="error"&&e("button",{className:"btn btn-outline","data-testid":"back-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存"))),
+      e("div",{className:"back-scroll"},
+        e("table",{className:"back-tbl"},
+          e("thead",null,
+            e("tr",null,e("th",{className:"bk-date"},"日付"),
+              list.map(p=>e("th",{key:p.id,"data-testid":"back-name"},p.name,
+                closed[String(p.id)]&&e("div",{style:{fontSize:10,color:"#64748b"}},"🔒 締め済"),
+                !p.editable&&e("div",{style:{fontSize:10,color:"#b45309"}},"対象外（入力済みの分だけ表示）")))),
+            e("tr",{className:"bk-sub"},e("th",{className:"bk-date"}),list.map(p=>e("th",{key:p.id},"金額（円）")))),
+          e("tbody",null,
+            Array.from({length:dim},(_,i)=>i+1).map(d=>{
+              const wd=new Date(y,mo-1,d).getDay();
+              return e("tr",{key:d,className:wd===6?"bk-sat":wd===0?"bk-sun":undefined},
+                e("td",{className:"bk-date"},mo+"/"+d+"（"+WD[wd]+"）"),
+                list.map(p=>{
+                  const k=kOf(store,p.id,d),v=vals[k];
+                  const shown=texts[k]!=null?texts[k]:(v?v.toLocaleString():"");
+                  return e("td",{key:p.id},e("input",{className:"input-field bk-amt","data-testid":"back-amt",inputMode:"numeric",placeholder:"0",
+                    value:shown,disabled:!canEdit(p),title:bad[k]?"0〜999,999円（6桁まで）の数字で入力してください":undefined,
+                    style:bad[k]?{borderColor:"#dc2626",background:"#fff1f2"}:undefined,
+                    onChange:ev=>onInput(p,d,ev.target.value),onBlur:()=>onBlur(p,d)}));
+                }));
+            })),
+          e("tfoot",null,
+            e("tr",{className:"bk-total"},e("td",{className:"bk-date"},"この店舗の合計"),list.map(p=>e("td",{key:p.id,"data-testid":"back-store-total"},yen(sumOf(p.id,store))))),
+            e("tr",{className:"bk-all"},e("td",{className:"bk-date"},"全店舗の合計",e("div",{className:"bk-note"},"2店舗以上の人は合算（内訳つき）")),
+              list.map(p=>{
+                const sts=storesOf(p.id),tot=sts.reduce((a,st)=>a+sumOf(p.id,st),0);
+                return e("td",{key:p.id,"data-testid":"back-all-total"},yen(tot),
+                  sts.length>1&&e("div",{className:"bk-note","data-testid":"back-breakdown",title:sts.map(st=>st+"："+yen(sumOf(p.id,st))).join("\n")},sts.map(st=>(STORE_ABBR[st]||st)+" "+yen(sumOf(p.id,st))).join("／")));
+              })),
+            e("tr",{className:"bk-reward"},e("td",{className:"bk-date"},"報酬",e("div",{className:"bk-note"},"全店舗の合計の10％・切り上げ")),
+              list.map(p=>{const tot=storesOf(p.id).reduce((a,st)=>a+sumOf(p.id,st),0);return e("td",{key:p.id,"data-testid":"back-reward"},yen(backReward(tot)));}))
+          )
+        )
+      ),
+      e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:8}},"金額は入力すると自動で保存されます（1日1人 999,999円まで）。月締めした人の分は書き換えられません（解除はオーナー）。")
+    )
   );
 }
 
@@ -3126,6 +3332,16 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin}){
         style:{marginTop:3,fontSize:10,padding:"2px 6px",border:"1px solid #93c5fd",borderRadius:6,background:"white",color:"#0369a1",cursor:"pointer",fontFamily:"inherit"}},"予定を取り消す")
     ),
 
+    e("td",{"data-testid":"back-edit"},
+      e("label",{style:{display:"flex",alignItems:"center",gap:4,fontSize:11,cursor:"pointer",whiteSpace:"nowrap"}},
+        e("input",{type:"checkbox","data-testid":"edit-back",checked:!!form.back,onChange:ev=>{const on=ev.target.checked;setForm(f=>({...f,back:on,backStores:on?((f.backStores&&f.backStores.length)?f.backStores:[f.store].filter(Boolean)):(f.backStores||[])}));}}),"対象"),
+      form.back&&e("div",{style:{display:"flex",flexWrap:"wrap",gap:4,marginTop:4,minWidth:160}},
+        ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s)).map(s=>e("label",{key:s,style:{display:"flex",alignItems:"center",gap:3,fontSize:11,cursor:"pointer"}},
+          e("input",{type:"checkbox","data-testid":"edit-back-store",value:s,checked:(form.backStores||[]).includes(s),onChange:ev=>{const on=ev.target.checked;setForm(f=>{const bs=f.backStores||[];return{...f,backStores:on?ALL_STORES.filter(x=>x===s||bs.includes(x)):bs.filter(x=>x!==s)};});}}),s
+        ))),
+      form.back&&!(form.backStores&&form.backStores.length)&&e("div",{style:{fontSize:10,color:"#b45309",fontWeight:700,marginTop:3}},"店舗を1つ以上選んでください")
+    ),
+
     e("td",{"data-testid":"managed-edit"},
       form.role==="superadmin"
         ?e("div",{style:{fontSize:11,lineHeight:1.5}},
@@ -3170,6 +3386,9 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin}){
       e("span",{style:{whiteSpace:"nowrap"}},curC.on?"¥"+curC.daily.toLocaleString()+"/日":"—"),
 
       nextC&&e("div",{style:{fontSize:10,fontWeight:600,color:"#0369a1"}},monthJa(nextC.from)+"から"+(nextC.on?"¥"+nextC.daily.toLocaleString():"なし"))),
+
+    e("td",{"data-testid":"back-cell",style:{fontSize:11,color:emp.back?"#92400e":"#94a3b8",fontWeight:emp.back?700:400,minWidth:70}},
+      emp.back&&(emp.backStores||[]).length?(emp.backStores||[]).join("・"):"—"),
 
     e("td",{"data-testid":"managed-cell",style:{fontSize:12,color:"#64748b",minWidth:90}},
       emp.role==="employee"?"—"
@@ -3295,12 +3514,12 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
         return n>0&&e("button",{className:"btn btn-outline","data-testid":"toggle-retired",style:{fontSize:12,padding:"6px 14px",marginLeft:8,marginBottom:8},
           onClick:()=>setShowRetired(v=>!v)},showRetired?"退職者を隠す":"退職者を表示（"+n+"名）");})(),
       e("div",{style:{overflowX:"auto",marginTop:16}},e("table",{className:"table",style:{fontSize:12}},
-        e("thead",null,e("tr",null,["社員番号","氏名","ログインID","部署","店舗","役割","給与","交通費","担当店舗","パスワード","英語","操作"].map(h=>e("th",{key:h,className:h==="操作"?"sticky-op":undefined,style:{whiteSpace:"nowrap",...(h==="操作"?{background:"#f8fafc"}:{})}},h)))),
+        e("thead",null,e("tr",null,["社員番号","氏名","ログインID","部署","店舗","役割","給与","交通費","お酒バック","担当店舗","パスワード","英語","操作"].map(h=>e("th",{key:h,className:h==="操作"?"sticky-op":undefined,style:{whiteSpace:"nowrap",...(h==="操作"?{background:"#f8fafc"}:{})}},h)))),
         e("tbody",null,...sortByStore([...employees,...admins].filter(emp=>showRetired||!isRetiredAt(emp,thisMonthKey))).flatMap((emp,i,arr)=>[
 
           (i===0||arr[i-1].store!==emp.store)
             ? e("tr",{key:"h-"+emp.store},
-                e("td",{colSpan:12,style:{background:"#f1f5f9",fontWeight:700,fontSize:12,color:"#1e3a5f",padding:"6px 10px"}},
+                e("td",{colSpan:13,style:{background:"#f1f5f9",fontWeight:700,fontSize:12,color:"#1e3a5f",padding:"6px 10px"}},
                   emp.store+"（"+arr.filter(x=>x.store===emp.store).length+"名）"))
             : null,
           e(EmployeeRow,{key:emp.id,emp,
@@ -3317,6 +3536,8 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
             if(isLastOwner(emp)&&upd.role!=="superadmin"){showToast("オーナーが1人もいなくなるため、役割を変更できません。先に別の人をオーナーにしてください。","warning");return false;}
 
             if(upd.role==="admin"&&!(upd.managedStores&&upd.managedStores.length)){showToast("担当店舗を1つ以上選んでください","warning");return false;}
+
+            if(upd.back&&!(upd.backStores&&upd.backStores.length)){showToast("バック対象店舗を1つ以上選んでください","warning");return false;}
 
             const cDaily=normCommuteDaily(upd.commuteDaily);
             if(upd.commute&&!(cDaily>0)){showToast("交通費の日額を入力してください","warning");return false;}
@@ -3525,6 +3746,8 @@ function App(){
   };
 
   const [loadFailed,setLoadFailed]=useState(null);
+
+  const [backTab,setBackTab]=useState({uid:null,stores:[]});
   const reloadFromGAS=useRef(null);
   const [reloading,setReloading]=useState(false);
 
@@ -3631,6 +3854,8 @@ function App(){
         const closeRes=(okAll&&Array.isArray(all.closes))?{success:true,data:all.closes}:{success:false};
         if(mySeq<appliedSeq.current)return;
         appliedSeq.current=mySeq;
+
+        if(okAll){const cu0=currentUserRef.current;setBackTab({uid:cu0?cu0.id:null,stores:Array.isArray(all.backStores)?all.backStores.map(String):[]});}
 
         const staffWrittenDuringLoad=lastStaffWriteAt.current>=loadStartedAt||staffSyncing.current;
         let empList=null,admList=null;
@@ -3742,7 +3967,7 @@ function App(){
       saveRecordsLS(keep);
       return keep;
     });
-    setEmpRaw([]);setAdminsRaw([]);
+    setEmpRaw([]);setAdminsRaw([]);setBackTab({uid:null,stores:[]});
     closedSet.clear();closesLoadedFromServer=false;localCloseWrites.clear();extraMonths.clear();
     try{
       const old=[];
@@ -4162,7 +4387,8 @@ function App(){
     ),
     e("div",{style:{maxWidth:1100,margin:"0 auto",padding:"24px 20px"}},
       e("div",null,
-          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,onBack:handleBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword}),
+          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,onBack:handleBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,
+            backTabStores:backTab.uid!=null&&currentUser&&backTab.uid===currentUser.id?backTab.stores:[]}),
           (view==="dashboard")&&currentUser.role==="superadmin"&&e(AdminDashboard,{employees,setEmployees,admins,setAdmins,queueStaffOp,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,currentUser,setCurrentUser,setView,applyWage,changePassword,resetStaffPassword,addStaff})
         )
     ),
