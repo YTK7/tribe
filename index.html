@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SFe/J8V4VXtRLijvqd/g2nrkOld+0/gey8pR43nQJHk=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c0DZbUmJmGT2nlyg+XxsbGV60hawxZXlSjax2fR7rts=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -3513,8 +3513,9 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,queueStaffOp,se
       (()=>{const n=[...employees,...admins].filter(x=>isRetiredAt(x,thisMonthKey)).length;
         return n>0&&e("button",{className:"btn btn-outline","data-testid":"toggle-retired",style:{fontSize:12,padding:"6px 14px",marginLeft:8,marginBottom:8},
           onClick:()=>setShowRetired(v=>!v)},showRetired?"退職者を隠す":"退職者を表示（"+n+"名）");})(),
-      e("div",{style:{overflowX:"auto",marginTop:16}},e("table",{className:"table",style:{fontSize:12}},
-        e("thead",null,e("tr",null,["社員番号","氏名","ログインID","部署","店舗","役割","給与","交通費","お酒バック","担当店舗","パスワード","英語","操作"].map(h=>e("th",{key:h,className:h==="操作"?"sticky-op":undefined,style:{whiteSpace:"nowrap",...(h==="操作"?{background:"#f8fafc"}:{})}},h)))),
+
+      e("div",{"data-testid":"staff-scroll",style:{overflow:"auto",maxHeight:"75vh",marginTop:16,border:"1px solid #e2e8f0",borderRadius:10}},e("table",{className:"table",style:{fontSize:12}},
+        e("thead",null,e("tr",null,["社員番号","氏名","ログインID","部署","店舗","役割","給与","交通費","お酒バック","担当店舗","パスワード","英語","操作"].map(h=>e("th",{key:h,className:h==="操作"?"sticky-op":undefined,style:{whiteSpace:"nowrap",position:"sticky",top:0,zIndex:h==="操作"?4:3,background:"#f8fafc"}},h)))),
         e("tbody",null,...sortByStore([...employees,...admins].filter(emp=>showRetired||!isRetiredAt(emp,thisMonthKey))).flatMap((emp,i,arr)=>[
 
           (i===0||arr[i-1].store!==emp.store)
