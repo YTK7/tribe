@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c0DZbUmJmGT2nlyg+XxsbGV60hawxZXlSjax2fR7rts=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WKHF/P1FWx6xY+XGONqX4Bf+lHvZFrAlz7YYDYbtv+E=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:#f0f2f5;min-height:100vh}
-@media print{
+@media print{.sticky-scroll{max-height:none!important;overflow:visible!important}
   .no-print{display:none!important}
   .print-only{display:block!important}
   .print-only+.print-only{page-break-before:always;break-before:page}
@@ -210,6 +210,22 @@ function shortDateLabel(dateStr){
   const[y,mo,d]=parts;
   const dowIdx=new Date(y,mo-1,d).getDay();
   return `${mo}/${d}(${DOW[dowIdx]})`;
+}
+
+const WEEKEND_BG={0:"#fef2f2",6:"#eff6ff"};
+const WEEKEND_FG={0:"#dc2626",6:"#2563eb"};
+function dowIndexOf(dateStr){
+  const parts=String(dateStr||"").split("-").map(Number);
+  if(parts.length!==3||parts.some(isNaN))return -1;
+  return new Date(parts[0],parts[1]-1,parts[2]).getDay();
+}
+function weekendBg(dateStr){return WEEKEND_BG[dowIndexOf(dateStr)];}
+
+function dateLabelEl(dateStr){
+  const idx=dowIndexOf(dateStr);
+  if(idx<0)return dateStr||"";
+  const[,mo,d]=String(dateStr).split("-").map(Number);
+  return e("span",{"data-dow":idx},`${mo}/${d}`,e("span",{style:WEEKEND_FG[idx]?{color:WEEKEND_FG[idx]}:undefined},`(${DOW[idx]})`));
 }
 
 const BILINGUAL_IDS=[13,14];
@@ -1508,18 +1524,19 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
       e("span",{style:{fontSize:14,fontWeight:700,color:"#065f46"}},"🔒 "+selectedMonth+"分は管理者により締め済みです"),
       e("div",{style:{fontSize:11,color:"#059669",marginTop:2}},"入力・修正はできません。変更が必要な場合は管理者にご連絡ください。")
     ),
-    e("div",{style:{overflowX:"auto"}},
+
+    e("div",{className:"sticky-scroll","data-testid":"monthly-scroll",style:{overflow:"auto",maxHeight:"75vh"}},
       e("table",{className:"table",style:{fontSize:10.5,tableLayout:"fixed",minWidth:980}},
         e("colgroup",null,...cols.map(c=>e("col",{key:c.k,style:{width:(c.w/totalW*100).toFixed(2)+"%"}}))),
-        e("thead",null,e("tr",null,...cols.map(c=>e("th",{key:c.k,style:{padding:"6px 5px",whiteSpace:"normal",wordBreak:"break-all"}},colHead(c.label))))),
+        e("thead",null,e("tr",null,...cols.map(c=>e("th",{key:c.k,style:{padding:"6px 5px",whiteSpace:"normal",wordBreak:"break-all",position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},colHead(c.label))))),
         e("tbody",null,
           days.length===0&&e("tr",null,e("td",{colSpan:cols.length,style:{textAlign:"center",color:"#94a3b8",padding:"24px"}},"データなし")),
 
           ...days.flatMap((r,i)=>{
             const {rows,perRowStatus}=expandDayRows(r);
             const span=rows.length;
-            const dayStatus=effStatus(r);
-            const rowBg=dayStatus==="rejected"?"#fff1f2":undefined;
+
+            const rowBg=weekendBg(r.date);
             const pad=j=>j===0?"6px 5px":"4px 5px";
             const statusCell=(st,approver,extra)=>e("td",{style:{...cellSt({}),padding:"6px 5px"},...(extra||{})},
               e("span",{className:`status-badge ${S_CLASS[st||"draft"]}`,style:{fontSize:9.5,padding:"2px 7px",whiteSpace:"nowrap"}},S_LABEL[st||"draft"]),
@@ -1528,7 +1545,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
               const sub=row.isSub;
               const col=sub?"#64748b":undefined,dim=sub?"#94a3b8":undefined,fs=sub?10:undefined;
               const cells=[];
-              if(j===0)cells.push(e("td",{key:"d",rowSpan:span,style:{...cellSt(cols[0]),padding:"6px 5px",fontWeight:600}},shortDateLabel(r.date)));
+              if(j===0)cells.push(e("td",{key:"d",rowSpan:span,style:{...cellSt(cols[0]),padding:"6px 5px",fontWeight:600}},dateLabelEl(r.date)));
               cells.push(
                 e("td",{key:"s",style:{...cellSt(cols[1]),padding:pad(j),color:col||"#475569",fontSize:fs}},sub?subStoreLabel(row.store):(row.store?(STORE_ABBR[row.store]||row.store):"—")),
                 e("td",{key:"i",style:{...cellSt({nowrap:true}),padding:pad(j),color:col,fontSize:fs}},row.clockIn||"—"),
@@ -1546,7 +1563,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
               );
               if(perRowStatus)cells.push(statusCell(row.status,row.approver,{key:"st"}));
               else if(j===0)cells.push(statusCell(row.status,row.approver,{key:"st",rowSpan:span}));
-              return e("tr",{key:r.date+"_"+j,style:{background:rowBg}},...cells);
+              return e("tr",{key:r.date+"_"+j,"data-date":r.date,style:{background:rowBg}},...cells);
             });
           })
         ),
@@ -2176,17 +2193,19 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
         approvableDays().length>0&&!empClosed(selEmp.id)&&e("button",{className:"btn btn-success",style:{fontSize:12,padding:"6px 16px"},onClick:approveAll},"✓ 承認待ちを一括承認"),
         !targetStaff.some(x=>x.id===selEmp.id)&&e("span",{style:{fontSize:11,color:"#7c3aed",fontWeight:600}},"所属："+selEmp.store+"。担当店舗の行だけ承認できます")
       ),
-      e("div",{style:{overflowX:"auto"}},
+
+      e("div",{className:"sticky-scroll","data-testid":"approval-scroll",style:{overflow:"auto",maxHeight:"75vh"}},
       e("table",{className:"table",style:{fontSize:13}},
 
-        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h},h)))),
+        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h,style:{position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},h)))),
         e("tbody",null,...selRecs.flatMap((r,i)=>{
           const calc=calcRecord({...r,hourlyWage:r.hourlyWage!=null?r.hourlyWage:(selEmp.hourlyWage??1000)});
           const dayStatus=effStatus(r);
           const hasData=r.clockIn||r.clockOut;
           const segs=r.status===null?[{store:"",clockIn:"",clockOut:"",breaks:[],travelTimes:[],note:"",status:null}]:recSegs(r);
           const span=segs.length;
-          const rowBg=dayStatus==="rejected"?"#fff1f2":!hasData&&dayStatus!=="rejected"?"#fafafa":undefined;
+
+          const rowBg=weekendBg(r.date)||(!hasData&&dayStatus!=="rejected"?"#fafafa":undefined);
           const closed=empClosed(r.empId);
           return segs.map((sg,idx)=>{
             const can=canApproveSeg(selEmp,r,sg);
@@ -2209,7 +2228,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
                   !can&&sg.status&&e("span",{style:{fontSize:11,color:"#94a3b8"}},(STORE_ABBR[sg.store]||sg.store)+"の店長が承認"),
                   delBtn);
             const cells=[];
-            if(idx===0)cells.push(e("td",{key:"d",rowSpan:span,style:{fontWeight:600}},r.date));
+            if(idx===0)cells.push(e("td",{key:"d",rowSpan:span,style:{fontWeight:600,whiteSpace:"nowrap"}},dateLabelEl(r.date)));
             cells.push(
               e("td",{key:"op",style:{whiteSpace:"nowrap"}},ops),
               e("td",{key:"s",style:{fontSize:11,color:"#475569"}},segHasData?(sg.store||"—"):"—"),
@@ -2225,8 +2244,8 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
                 ?e("span",{className:`status-badge ${S_CLASS[sg.status]}`},S_LABEL[sg.status])
                 :e("span",{style:{fontSize:11,color:"#94a3b8"}},"データなし"))
             );
-            return e("tr",{key:i+"_"+idx,style:{background:rowBg}},...cells);
-          }).concat(segs.length>1&&hasData?[e("tr",{key:i+"_band",style:{background:rowBg}},
+            return e("tr",{key:i+"_"+idx,"data-date":r.date,style:{background:rowBg}},...cells);
+          }).concat(segs.length>1&&hasData?[e("tr",{key:i+"_band","data-date":r.date,style:{background:rowBg}},
             e("td",{colSpan:showTravel?10:9,style:{paddingTop:0}},e(ShiftBand,{date:r.date,segs,isBi:false,testid:"approval-shift-band"})))]:[]);
         }))
       )
