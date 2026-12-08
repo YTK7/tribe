@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LLN+34O6XXq4Yo0hOoHUpWixqzM4oeLeOrra9oD0dFM=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S6XAbAJHX404M49py/GyN7kMBzGfqChea0pn0qiIi3w=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -726,15 +726,19 @@ function commuteText(c){return c.days+"日 × ¥"+c.daily.toLocaleString()+" ＝
 
 const isRetiredAt=(emp,month)=>!!(emp&&emp.retired&&/^\d{4}-\d{2}$/.test(String(emp.retired))&&String(month||"")>String(emp.retired));
 
-const isJoinMonth=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(v||""));
-const isBeforeJoin=(emp,month)=>!!(emp&&isJoinMonth(emp.joined)&&String(month||"")<String(emp.joined));
+const isJoinDate=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3];};
+const joinDateOf=emp=>{const v=String((emp&&emp.joined)||"");if(isJoinDate(v))return v;if(/^\d{4}-(0[1-9]|1[0-2])$/.test(v))return v+"-01";return null;};
+const joinDateJa=d=>{const [y,m,dd]=String(d).split("-");return `${y}年${Number(m)}月${Number(dd)}日`;};
+const isBeforeJoin=(emp,month)=>{const j=joinDateOf(emp);return !!j&&String(month||"")<j.substring(0,7);};
+
+const isBeforeJoinDate=(emp,date)=>{const j=joinDateOf(emp);return !!j&&!!date&&String(date)<j;};
 const hasRecIn=(records,empId,month)=>!!records&&Object.values(records[empId]||{}).some(r=>r&&String(r.date||"").startsWith(String(month||"")));
 
 const activeIn=(list,month,records)=>(list||[]).filter(x=>!isRetiredAt(x,month)&&(!isBeforeJoin(x,month)||hasRecIn(records,x.id,month)));
 
 const staffPayload=emp=>({...emp,retired:emp.retired||"",passOp:"keep",
 
-  joined:isJoinMonth(emp.joined)?emp.joined:"",
+  joined:joinDateOf(emp)||"",
 
   back:!!(emp.back&&(emp.backStores||[]).length),backStores:emp.back?(emp.backStores||[]):[],
 
@@ -1313,7 +1317,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
     isOwner&&e("div",null,
       h(6,"従業員を追加する"),
       p([tag("👥 従業員設定"),"から追加します。"]),
-      list(["入社月（先月／今月／来月から選ぶ。入社月より前の月の承認管理・月次一覧・全員分の印刷には出ません）","社員番号（任意・数字のみ。全員分を印刷するときの並び順に使う）","氏名","ログインID（本人のメールアドレス）","部署・所属店舗","役割（一般／管理者／オーナー）","給与形態（時給／月給）と金額"],true),
+      list(["入社日（最初は今日。入社日のある月より前の承認管理・月次一覧・全員分の印刷には出ません。入社日より前の日の勤怠は提出できません）","社員番号（任意・数字のみ。全員分を印刷するときの並び順に使う）","氏名","ログインID（本人のメールアドレス）","部署・所属店舗","役割（一般／管理者／オーナー）","給与形態（時給／月給）と金額"],true),
       box("own",["追加した人の初期パスワードは ",e("b",{key:"b"},INITIAL_PASSWORD)," です。本人に伝えてください。"]),
       box("info","オーナーは必ず1人以上必要です。最後の1人のオーナーは、役割の変更・退職・削除ができません（先に別の人をオーナーにしてください）。"),
       box("warn",[e("b",{key:"b"},"ログインIDは全員バラバラにしてください。"),"同じものは登録できません。"]),
@@ -1321,9 +1325,10 @@ function HelpModal({isAdmin,isOwner,onClose}){
       h(7,"オーナーの操作"),
       qa("パスワードを忘れたと言われた","従業員設定から、その人の「パスワード初期化」を押すと初期パスワードに戻ります。その人の端末はすべてログアウトになります。"),
       qa("端末（スマホなど）をなくしたと言われた","その人の「パスワード初期化」を押してください。なくした端末を含め、その人の端末はすべてログアウトになります。"),
-      qa("入社月を直したい・前から働いている人の入社月を入れたい",
-        ["従業員設定でその人の「編集」を押し、氏名の下の「入社月」を直して保存します。空欄にすると「最初から在籍」になり、どの月の一覧にも出ます。",e("br",{key:"1"}),
-         "入社月より前の月の承認管理・月次一覧・全員分の印刷には出ません（ただし、その月に勤怠の記録がある人は出ます）。"]),
+      qa("入社日を直したい・前から働いている人の入社日を入れたい",
+        ["従業員設定でその人の「編集」を押し、氏名の下の「入社日」を直して保存します。空欄にすると「最初から在籍」になり、どの月の一覧にも出ます。",e("br",{key:"1"}),
+         "入社日のある月より前の承認管理・月次一覧・全員分の印刷には出ません（ただし、その月に勤怠の記録がある人は出ます）。",e("br",{key:"2"}),
+         "入社日より前の日の勤怠は、本人も店長・オーナーも新しく提出できません。「入社日より前の日は提出できません」と言われたら、入社日が合っているか確かめて直してください（すでに保存されている記録の承認・差戻しはできます）。"]),
       qa("従業員が辞めた",
         ["従業員設定でその人の「退職」を押し、退職月（当月末／前月末）を選んで「退職にする」を押します。",e("br",{key:"1"}),
          "退職月までは、その人の勤怠の入力・承認・月締め・印刷が今までどおりできます。",e("b",{key:"2"},"翌月からはログインできなくなり、一覧にも出なくなります。"),e("br",{key:"3"}),
@@ -2654,6 +2659,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   const spanSort=extra.length>0&&!spanBad&&segsNeedSort(formSegs(),editDate);
 
   const notStarted=canEdit&&!spanBad&&shiftNotStarted(editDate,formSegs(),todayNow,nowMin);
+
+  const beforeJoin=canEdit&&isBeforeJoinDate(currentUser,editDate);
   const bizNote=canEdit0&&bizDayNoteNeeded(editDate,spanBad?[]:formSegs(),todayNow,nowMin);
   const prevDay=prevDateStr(editDate);
   const firstInText=()=>{const s=spanBad?null:firstClockInMin(formSegs(),editDate);return s==null?"":fmtMin(s);};
@@ -2682,6 +2689,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   };
   const doSave=()=>{
     if(monthClosed){showToast("月締め済みのため入力できません","warning");return;}
+
+    if(isBeforeJoinDate(currentUser,editDate)){showToast("入社日（"+joinDateJa(joinDateOf(currentUser))+"）より前の日の勤怠は提出できません。日付を確かめてください（入社日が違うときはオーナーに伝えてください）。","warning");return;}
     let segsIn=formSegs();
 
     const segsForm=segsIn;
@@ -2984,6 +2993,9 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
         spanBad&&e("div",{"data-testid":"span-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
           "⚠ "+L("店舗の時間が重なっているか、店舗①の出勤から24時間以上にまたがっています。店舗は時間の早い順に入れてください（このままでは提出できません）。","Store times overlap or span 24 hours or more. Enter stores in time order.",isBi)
         ),
+
+        beforeJoin&&e("div",{"data-testid":"before-join-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
+          "⚠ "+L("入社日（"+joinDateJa(joinDateOf(currentUser))+"）より前の日のため、提出できません。日付を確かめてください。","This date is before your start date, so it cannot be submitted.",isBi)),
 
         notStarted&&e("div",{"data-testid":"not-started-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
           "⚠ "+L("対象日（"+shortDateLabel(editDate)+"）の出勤時刻（"+firstInText()+"）がまだ来ていないため、このままでは提出できません。前の日の夜からの勤務は、対象日を前日にしてください。"+
@@ -3540,7 +3552,7 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
 function AddEmployeeForm({employees,admins,addStaff,showToast}){
   const [show,setShow]=useState(false);
   const [busy,setBusy]=useState(false);
-  const [form,setForm]=useState({empNo:"",name:"",loginId:"",department:"飲食部門",store:"GOLF BAR KING",role:"employee",payType:"hourly",hourlyWage:1000,monthlyWage:250000,bilingual:false,commute:false,commuteDaily:"",joinFrom:"thisMonth"});
+  const [form,setForm]=useState({empNo:"",name:"",loginId:"",department:"飲食部門",store:"GOLF BAR KING",role:"employee",payType:"hourly",hourlyWage:1000,monthlyWage:250000,bilingual:false,commute:false,commuteDaily:"",joined:formatDate(new Date())});
   if(!show)return e("button",{className:"btn btn-primary",style:{fontSize:12,padding:"6px 16px",marginBottom:8},onClick:()=>setShow(true)},"＋ 従業員を追加");
   const save=async()=>{
     if(busy)return;
@@ -3558,11 +3570,11 @@ function AddEmployeeForm({employees,admins,addStaff,showToast}){
     if(form.commute&&!(cDaily>0)){showToast("交通費の日額を入力してください","warning");return false;}
     const allIds=[...employees,...admins].map(x=>x.id);
 
-    const nowM=monthKeyOf(new Date());
-    const joined=form.joinFrom==="prevMonth"?addMonths(nowM,-1):form.joinFrom==="nextMonth"?addMonths(nowM,1):nowM;
+    const joined=form.joined;
+    if(!isJoinDate(joined)){showToast("入社日を入れてください","warning");return;}
 
     const newId=Math.max(...allIds,200)+1;
-    const {joinFrom,...formRest}=form;
+    const formRest=form;
     const newEmp={...formRest,loginId:lid,id:newId,passHash:null,empNo:empNo==null?undefined:empNo,joined,
 
       payType:form.payType==="monthly"?"monthly":undefined,
@@ -3580,17 +3592,13 @@ function AddEmployeeForm({employees,admins,addStaff,showToast}){
     setBusy(false);
     if(!res.ok){showToast(res.error||"追加できませんでした。通信環境を確認して、もう一度お試しください。","warning");return;}
     showToast(form.name+" を追加しました（初期パスワード: "+INITIAL_PASSWORD+"）");
-    setShow(false);setForm({empNo:"",name:"",loginId:"",department:"飲食部門",store:"GOLF BAR KING",role:"employee",payType:"hourly",hourlyWage:1000,monthlyWage:250000,bilingual:false,commute:false,commuteDaily:"",joinFrom:"thisMonth"});
+    setShow(false);setForm({empNo:"",name:"",loginId:"",department:"飲食部門",store:"GOLF BAR KING",role:"employee",payType:"hourly",hourlyWage:1000,monthlyWage:250000,bilingual:false,commute:false,commuteDaily:"",joined:formatDate(new Date())});
   };
   return e("div",{style:{background:"#f8faff",borderRadius:12,padding:16,marginBottom:16,display:"flex",gap:10,flexWrap:"wrap",alignItems:"flex-end"}},
     e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"社員番号"),e("input",{type:"number",value:form.empNo,onChange:ev=>setForm(f=>({...f,empNo:ev.target.value})),className:"input-field",style:{padding:"6px 10px",width:90},min:0,placeholder:"任意"})),
 
-    (()=>{const nowM=monthKeyOf(new Date()),ja=m=>{const [y,mo]=m.split("-");return `${y}年${Number(mo)}月`;};
-      return e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"入社月"),
-        e("select",{"data-testid":"add-joined",value:form.joinFrom,onChange:ev=>setForm(f=>({...f,joinFrom:ev.target.value})),className:"input-field",style:{padding:"6px 10px"}},
-          e("option",{value:"prevMonth"},ja(addMonths(nowM,-1))),
-          e("option",{value:"thisMonth"},ja(nowM)+"（今月）"),
-          e("option",{value:"nextMonth"},ja(addMonths(nowM,1)))));})(),
+    e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"入社日"),
+      e("input",{type:"date","data-testid":"add-joined",value:form.joined||"",onChange:ev=>setForm(f=>({...f,joined:ev.target.value})),className:"input-field",style:{padding:"5px 8px"}})),
     e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"氏名"),e("input",{value:form.name,onChange:ev=>setForm(f=>({...f,name:ev.target.value})),className:"input-field",style:{padding:"6px 10px",width:110},placeholder:"氏名"})),
     e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"ログインID"),e("input",{value:form.loginId,onChange:ev=>setForm(f=>({...f,loginId:ev.target.value})),className:"input-field",style:{padding:"6px 10px",width:170},placeholder:"example@tribe.jp"})),
     e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"部署"),e("select",{value:form.department,onChange:ev=>{const d=ev.target.value;setForm(f=>({...f,department:d,store:DEPARTMENT_STORES[d]?.[0]||""}))},className:"input-field",style:{padding:"6px 10px"}},Object.keys(DEPARTMENT_STORES).map(d=>e("option",{key:d,value:d},d)))),
@@ -3659,8 +3667,8 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
     e("td",null,e("input",{type:"number",value:form.empNo==null?"":form.empNo,onChange:ev=>setForm(f=>({...f,empNo:ev.target.value})),className:"input-field",style:{padding:"5px 8px",width:70},min:0,placeholder:"任意"})),
     e("td",null,e("input",{value:form.name,onChange:ev=>setForm(f=>({...f,name:ev.target.value})),onCompositionEnd:ev=>setForm(f=>({...f,name:ev.target.value})),className:"input-field",style:{padding:"5px 8px",width:100}}),
 
-      e("div",{style:{fontSize:10,color:"#64748b",fontWeight:700,marginTop:4}},"入社月（空欄＝最初から）"),
-      e("input",{type:"month","data-testid":"edit-joined",value:form.joined||"",onChange:ev=>setForm(f=>({...f,joined:ev.target.value})),className:"input-field",style:{padding:"4px 6px",width:130,fontSize:11}})),
+      e("div",{style:{fontSize:10,color:"#64748b",fontWeight:700,marginTop:4}},"入社日（空欄＝最初から）"),
+      e("input",{type:"date","data-testid":"edit-joined",value:joinDateOf(form)||"",onChange:ev=>setForm(f=>({...f,joined:ev.target.value})),className:"input-field",style:{padding:"4px 6px",width:130,fontSize:11}})),
     e("td",null,e("input",{value:form.loginId||"",onChange:ev=>setForm(f=>({...f,loginId:ev.target.value})),className:"input-field",style:{padding:"5px 8px",width:130},placeholder:"example@tribe.jp"})),
     e("td",null,e("select",{value:form.department,onChange:ev=>{const d=ev.target.value;setForm(f=>({...f,department:d,store:DEPARTMENT_STORES[d]?.[0]||""}))},className:"input-field",style:{padding:"5px 8px"}},
       Object.keys(DEPARTMENT_STORES).map(d=>e("option",{key:d,value:d},d))
@@ -3767,7 +3775,7 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
 
       emp.retired&&e("div",{"data-testid":"retired-badge",style:{fontSize:10,fontWeight:700,color:retiredPast?"#991b1b":"#92400e"}},retiredPast?"退職（"+monthJa(emp.retired)+"）":monthJa(emp.retired)+"末で退職"),
 
-      isJoinMonth(emp.joined)&&e("div",{"data-testid":"joined-badge",style:{fontSize:10,fontWeight:700,color:"#047857"}},monthJa(emp.joined)+"入社")),
+      joinDateOf(emp)&&e("div",{"data-testid":"joined-badge",style:{fontSize:10,fontWeight:700,color:"#047857"}},joinDateJa(joinDateOf(emp))+"入社")),
     e("td",{style:{fontSize:11,color:"#64748b",wordBreak:"break-all",minWidth:90}},emp.loginId||"—"),
     e("td",{style:{fontSize:12,color:"#64748b",...NW}},emp.department),
     e("td",{style:{fontSize:12,color:"#64748b",minWidth:60}},emp.store),
@@ -3931,9 +3939,9 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
             const empNo=normEmpNo(upd.empNo);
             if(empNo!=null&&[...employees,...admins].some(x=>x.id!==upd.id&&normEmpNo(x.empNo)===empNo)){showToast("この社員番号は既に使われています","warning");return false;}
 
-            if(String(upd.joined||"")!==""&&!isJoinMonth(upd.joined)){showToast("入社月を正しく入れてください（空欄なら最初から在籍）","warning");return false;}
-            if(isJoinMonth(upd.joined)&&upd.retired&&String(upd.joined)>String(upd.retired)){showToast("入社月が退職月より後になっています","warning");return false;}
-            upd={...upd,joined:isJoinMonth(upd.joined)?upd.joined:undefined};
+            if(String(upd.joined||"")!==""&&!joinDateOf(upd)){showToast("入社日を正しく入れてください（空欄なら最初から在籍）","warning");return false;}
+            if(joinDateOf(upd)&&upd.retired&&joinDateOf(upd).substring(0,7)>String(upd.retired)){showToast("入社日が退職月より後になっています","warning");return false;}
+            upd={...upd,joined:joinDateOf(upd)||undefined};
 
             if(isLastOwner(emp)&&upd.role!=="superadmin"){showToast("オーナーが1人もいなくなるため、役割を変更できません。先に別の人をオーナーにしてください。","warning");return false;}
 
@@ -4012,7 +4020,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
 
           onRetire:(emp,month)=>{
 
-            if(isJoinMonth(emp.joined)&&String(month)<String(emp.joined)){showToast("退職月が入社月より前になっています","warning");return false;}
+            if(joinDateOf(emp)&&String(month)<joinDateOf(emp).substring(0,7)){showToast("退職月が入社日より前になっています","warning");return false;}
             if(isLastOwner(emp)){showToast("オーナーが1人もいなくなるため、退職にできません。先に別の人をオーナーにしてください。","warning");return false;}
             const inAdmins=admins.some(x=>x.id===emp.id);
             const upd={...emp,retired:month};
