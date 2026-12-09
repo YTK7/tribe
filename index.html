@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S6XAbAJHX404M49py/GyN7kMBzGfqChea0pn0qiIi3w=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7LcXq1iNNjHKrxoBsNUOEgxuSyUBl5h8TUD4EnUWPyY=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -1284,14 +1284,17 @@ function HelpModal({isAdmin,isOwner,onClose}){
       [tag("🍶 お酒バック計算"),"を開き、月と店舗を選びます。縦が日付、横がその店舗のバック対象者です。金額を入れると",e("b",{key:"1"},"自動で保存"),"されます（右上に「✓ 保存しました」と出ます）。",e("br",{key:"2"}),
        "一番下に「この店舗の合計」「全店舗の合計」（2店舗以上でバックがある人は店舗ごとの内訳つき）「報酬」（全店舗の合計の10％・1円未満切り上げ）が出ます。",e("br",{key:"3"}),
        "バック対象者は、オーナーが",tag("👥 従業員設定"),"の「お酒バック」の欄で決めます（「対象」にチェック → バック対象店舗を選ぶ。複数選べます）。",e("br",{key:"4"}),
-       "月締めした人の列は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。"]),
+       "月締めした人の列は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。",e("br",{key:"5"}),
+       "一度開いた月は、次に開いたときにすぐ表示されます。「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています（ほかの人が入れた金額は、確認が終わると表示されます）。"]),
 
     isOwner&&qa("社宅費を計算する（オーナー）",
       [tag("🏠 社宅費"),"を開き、月を選びます（◀ 前月／翌月 ▶）。社宅ごとに、家賃（1人分の金額）と、電気・ガス・水道・ネット代の請求額・期間を入れると",e("b",{key:"1"},"自動で保存"),"されます。",e("br",{key:"2"}),
        "入居者は",tag("👥 従業員設定"),"の「社宅」の欄で決めます（「入居」にチェック → 社宅・入居日・退去日）。月の途中で入居・退去した人は、住んだ日数で日割りになります（入居日・退去日も1日に数えます）。",e("br",{key:"3"}),
        "1円未満の端数は、項目ごとに翌月の「前月からの繰越」へ自動で入ります（手では書き換えられません）。新しい月を開くと、家賃・ネット代は前の月の金額が入ります。",e("br",{key:"4"}),
        "「この月を確定」で、その月の入居者と金額が固定されます。前の月から順に確定します。直すときは「この月から最新まで確定を外す」→ 直す →「この月から最新まで確定する」。",e("br",{key:"5"}),
-       "社宅に入居している人の月次一覧を印刷すると、一番下に社宅費（1人あたり）が出ます。"]),
+       "社宅に入居している人の月次一覧を印刷すると、一番下に社宅費（1人あたり）が出ます。",e("br",{key:"6"}),
+       "一度開いた月は、次に開いたときにすぐ表示されます（「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています）。",e("br",{key:"7"}),
+       "確定済みの月より前の月には、あとから入力・確定できません（「入力できません」と出ます）。さかのぼって入れるときは、先にあとの月の確定を外してください。"]),
 
     h(4,"集計を確認・印刷する"),
     p([tag("📊 月次一覧"),"で、従業員ごとの合計が見られます。"]),
@@ -1575,7 +1578,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
         e("tbody",null,
           days.length===0&&e("tr",null,e("td",{colSpan:cols.length,style:{textAlign:"center",color:"#94a3b8",padding:"24px"}},"データなし")),
 
-          ...days.flatMap((r,i)=>{
+          ...days.flatMap(r=>{
             const {rows,perRowStatus}=expandDayRows(r);
             const span=rows.length;
 
@@ -3084,12 +3087,80 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
       activeTab==="back"&&showBackTab&&e(BackTab,{currentUser,selectedMonth,showToast}),
 
-      activeTab==="shataku"&&showShatakuTab&&e(ShatakuTab,{selectedMonth,showToast,onChanged:onShatakuChanged})
+      activeTab==="shataku"&&showShatakuTab&&e(ShatakuTab,{uid:currentUser.id,selectedMonth,showToast,onChanged:onShatakuChanged})
     ),
     e("div",{style:{marginTop:16},className:"no-print"},e("button",{className:"btn btn-outline",onClick:()=>window.print()},L("🖨 月次一覧を印刷","🖨 Print Monthly",isBi))),
     e(PrintSummary,{summary,selectedMonth,isAdmin:canSeePay,shataku:showShatakuTab&&shatakuShares?shatakuShares[currentUser.id]:null})
   );
 }
+
+const TAB_FRESH_MS=10000;
+const tabCache={uid:null,back:new Map(),sh:new Map(),ver:{back:0,sh:0}};
+function tabCacheOf(uid,kind){
+  if(tabCache.uid!==uid){tabCache.uid=uid;tabCache.back=new Map();tabCache.sh=new Map();}
+  return tabCache[kind];
+}
+function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.ver.back++;tabCache.ver.sh++;}
+function tabCacheStale(){[tabCache.back,tabCache.sh].forEach(m=>m.forEach(c=>{c.at=0;}));}
+const tabCacheFresh=c=>!!c&&(Date.now()-c.at)<TAB_FRESH_MS;
+
+const tabSame=(a,b)=>{const t=x=>JSON.stringify({...x,ms:0});return t(a)===t(b);};
+
+const tabFlushing={back:null,sh:null};
+
+const tabInflight={};
+function tabFetch(uid,kind,month,fresh){
+  const key=uid+"|"+kind+"|"+month;
+  if(!fresh&&tabInflight[key])return tabInflight[key];
+  tabCacheOf(uid,kind);
+  const t0=Date.now(),ver0=tabCache.ver[kind];
+  const p=(async()=>{
+    try{
+      const r=await gasGet(kind==="back"?"getBacks":"getShataku",{month});
+      if(r&&r.success!==false&&tabCache.uid===uid){
+
+        const cache=tabCache[kind];
+        if(tabCache.ver[kind]===ver0)cache.set(month,{r,at:Date.now(),got:t0});
+        else{const c=cache.get(month);if(c)c.at=0;}
+      }
+      return {r,t0};
+    }finally{if(tabInflight[key]===p)delete tabInflight[key];}
+  })();
+  tabInflight[key]=p;
+  return p;
+}
+
+function tabCacheTake(uid,kind,month,r,t0,ver0){
+  if(!r||r.success===false||r.month!==month)return;
+  const cache=tabCacheOf(uid,kind);
+  if(tabCache.ver[kind]===ver0)cache.set(month,{r,at:Date.now(),got:t0});
+  else{const c=cache.get(month);if(c)c.at=0;}
+}
+
+function backCachePatch(uid,month,store,items){
+  tabCache.ver.back++;
+  if(tabCache.uid!==uid)return;
+  const c=tabCache.back.get(month);
+  if(!c)return;
+  const done=new Set(items.map(it=>store+"|"+it.empId+"|"+it.day));
+  const entries=(c.r.entries||[]).filter(x=>!done.has(x.store+"|"+x.empId+"|"+x.day));
+  items.forEach(it=>{ if(Number(it.amount)>0)entries.push({store,empId:it.empId,day:it.day,amount:Number(it.amount)}); });
+  tabCache.back.set(month,{...c,r:{...c.r,entries}});
+}
+
+function shCachePatch(uid,month,hid,p){
+  tabCache.ver.sh++;
+  if(tabCache.uid!==uid)return;
+  [...tabCache.sh.keys()].forEach(m=>{ if(m!==month)tabCache.sh.delete(m); });
+  const c=tabCache.sh.get(month);
+  if(!c)return;
+  let r=c.r;
+  if(p.house)r={...r,houses:(r.houses||[]).map(x=>x.id===hid?{...x,...p.house}:x)};
+  else if(r.items&&r.items[hid])r={...r,items:{...r.items,[hid]:{...r.items[hid],row:{rent:p.rent,elec:p.elec,gas:p.gas,water:p.water,net:p.net,per:p.per||{},saved:true}}}};
+  tabCache.sh.set(month,{...c,r});
+}
+
+function shCacheReset(uid){tabCache.ver.sh++;if(tabCache.uid===uid)tabCache.sh=new Map();}
 
 const BACK_MAX_YEN=999999;
 const BACK_SAVE_DELAY_MS=800;
@@ -3101,6 +3172,7 @@ function parseBackYen(text){
   return /^\d+$/.test(t)?Number(t):NaN;
 }
 function BackTab({currentUser,selectedMonth,showToast}){
+  const uid=currentUser.id;
   const [month,setMonth]=useState(selectedMonth||monthKeyOf(new Date()));
   const [store,setStore]=useState("");
   const [data,setData]=useState(null);
@@ -3110,59 +3182,111 @@ function BackTab({currentUser,selectedMonth,showToast}){
   const [texts,setTexts]=useState({});
   const [bad,setBad]=useState({});
   const [status,setStatus]=useState("idle");
+  const [refreshing,setRefreshing]=useState(false);
   const pending=useRef(new Map());
-  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),loadSeq=useRef(0),monthRef=useRef(month);
+  const edits=useRef(new Map());
+  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),loadSeq=useRef(0),monthRef=useRef(month),flushP=useRef(null);
   monthRef.current=month;
   const kOf=(st,id,d)=>st+"|"+id+"|"+d;
+  const sortStores=list=>[...list].sort((a,b)=>{const ia=ALL_STORES.indexOf(a),ib=ALL_STORES.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib);});
 
-  const load=async(m,keepStore)=>{
-    const seq=++loadSeq.current;
-    setLoading(true);setLoadErr("");
-    const r=await gasGet("getBacks",{month:m});
-    if(!mounted.current||seq!==loadSeq.current)return;
-    setLoading(false);
-    if(!r||r.success===false){setLoadErr(r&&r.refused?String(r.error||"見られません"):"読み込めませんでした。通信環境を確認して、もう一度お試しください。");return;}
+  const apply=(m,r,since,keepTyping)=>{
     const v={};
     (r.entries||[]).forEach(x=>{ if(x&&Number(x.amount)>0)v[kOf(x.store,x.empId,x.day)]=Number(x.amount); });
 
-    pending.current.forEach(p=>{ if(p.month===m)v[kOf(p.store,p.empId,p.day)]=p.amount; });
-    setVals(v);setTexts({});setBad({});
+    const over=p=>{ if(p.month!==m)return; const k=kOf(p.store,p.empId,p.day); if(p.amount>0)v[k]=p.amount; else delete v[k]; };
+    edits.current.forEach(p=>{ if(p.at>=since)over(p); });
+    pending.current.forEach(over);
+    setVals(v);
+    if(!keepTyping){setTexts({});setBad({});}
     const stores=sortStores(r.stores||[]);
     setData({...r,stores});
-    setStore(prev=>{const want=keepStore||prev;return stores.includes(want)?want:(stores[0]||"");});
+    setStore(prev=>stores.includes(prev)?prev:(stores[0]||""));
   };
-  const sortStores=list=>[...list].sort((a,b)=>{const ia=ALL_STORES.indexOf(a),ib=ALL_STORES.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib);});
 
-  const flush=async()=>{
-    if(timer.current){clearTimeout(timer.current);timer.current=null;}
-    if(saving.current||pending.current.size===0)return;
+  const load=async(m,force)=>{
+    const seq=++loadSeq.current;
+    const c=force?null:tabCacheOf(uid,"back").get(m);
+    setLoadErr("");
+    if(c){
+
+      apply(m,c.r,c.got,false);setLoading(false);
+      if(tabCacheFresh(c)){setRefreshing(false);return;}
+      setRefreshing(true);
+    }else{
+
+      setData(null);setVals({});setTexts({});setBad({});setRefreshing(false);setLoading(true);
+    }
+    const f=await tabFetch(uid,"back",m,!!force);
+    if(!mounted.current||seq!==loadSeq.current)return;
+    setLoading(false);setRefreshing(false);
+    const r=f.r;
+    if(!r||r.success===false){
+      if(r&&r.refused){setData(null);setVals({});setLoadErr(String(r.error||"見られません"));}
+      else if(!c)setLoadErr("読み込めませんでした。通信環境を確認して、もう一度お試しください。");
+      return;
+    }
+    if(c&&tabSame(c.r,r))return;
+    apply(m,r,f.t0,!!c);
+  };
+
+  const flushRun=async()=>{
     saving.current=true;
     try{
       while(pending.current.size>0){
         const first=pending.current.values().next().value;
         const batch=[...pending.current.entries()].filter(([,p])=>p.month===first.month&&p.store===first.store);
         if(mounted.current)setStatus("saving");
-        const r=await gasPost("saveBacks",{month:first.month,store:first.store,items:batch.map(([,p])=>({empId:p.empId,day:p.day,amount:p.amount}))});
+        const items=batch.map(([,p])=>({empId:p.empId,day:p.day,amount:p.amount}));
+        const r=await gasPost("saveBacks",{month:first.month,store:first.store,items});
         if(r&&r.cancelled){pending.current.clear();return;}
         if(r&&r.success!==false){
+          backCachePatch(uid,first.month,first.store,items);
 
           batch.forEach(([k,p])=>{const now=pending.current.get(k);if(now&&now.amount===p.amount)pending.current.delete(k);});
           continue;
         }
         if(r&&r.refused){
-          batch.forEach(([k])=>pending.current.delete(k));
-          if(mounted.current){showToast(refusalText(r.error||"保存できませんでした"),"warning");setStatus("idle");load(monthRef.current);}
+
+          batch.forEach(([k])=>{pending.current.delete(k);edits.current.delete(k);});
+          tabCacheOf(uid,"back").delete(first.month);
+          showToast(refusalText(r.error||"保存できませんでした"),"warning");
+          if(mounted.current){setStatus("idle");load(monthRef.current,true);}
           continue;
         }
         if(mounted.current)setStatus("error");
+        else{
+
+          pending.current.clear();
+          showToast("お酒バックの金額を保存できませんでした。お酒バック計算のタブを開いて、金額を確かめてください。","warning");
+        }
         return;
       }
       if(mounted.current)setStatus("saved");
     }finally{saving.current=false;}
   };
+
+  const flush=()=>{
+    if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    if(saving.current)return flushP.current||Promise.resolve();
+    if(pending.current.size===0)return Promise.resolve();
+    const p=flushRun();
+    flushP.current=p;tabFlushing.back=p;
+    const done=()=>{ if(tabFlushing.back===p)tabFlushing.back=null; };
+    p.then(done,done);
+    return p;
+  };
   const schedule=()=>{ if(timer.current)clearTimeout(timer.current); timer.current=setTimeout(()=>{timer.current=null;flush();},BACK_SAVE_DELAY_MS); };
 
-  useEffect(()=>{ load(month); },[month]);
+  useEffect(()=>{
+    let alive=true;
+    (async()=>{
+      const prev=tabFlushing.back;
+      if(prev){setLoading(true);try{await prev;}catch{}}
+      if(alive)load(monthRef.current);
+    })();
+    return()=>{alive=false;};
+  },[]);
   useEffect(()=>{
     mounted.current=true;
 
@@ -3185,6 +3309,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
     setBad(b=>{if(!b[k])return b;const c={...b};delete c[k];return c;});
     setVals(v=>{const c={...v};if(n>0)c[k]=n;else delete c[k];return c;});
     pending.current.set(month+"|"+k,{month,store,empId:p.id,day:d,amount:n});
+    edits.current.set(month+"|"+k,{month,store,empId:p.id,day:d,amount:n,at:Date.now()});
     schedule();
   };
   const onBlur=(p,d)=>{
@@ -3192,7 +3317,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
     if(!bad[k])setTexts(t=>{const c={...t};delete c[k];return c;});
 
   };
-  const changeMonth=m=>{ if(!m||m===month)return; flush(); setMonth(m); };
+  const changeMonth=m=>{ if(!m||m===month)return; flush(); setMonth(m); load(m); };
   const changeStore=st=>{ flush(); setStore(st); };
 
   const sumOf=(id,st)=>{let t=0;for(let d=1;d<=dim;d++)t+=vals[kOf(st,id,d)]||0;return t;};
@@ -3211,9 +3336,10 @@ function BackTab({currentUser,selectedMonth,showToast}){
         e("input",{type:"month","data-testid":"back-month",value:month,onChange:ev=>changeMonth(ev.target.value),className:"input-field",style:{padding:"6px 10px",width:160}})),
       data&&data.stores.length>0&&e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"店舗"),
         e("select",{"data-testid":"back-store",value:store,onChange:ev=>changeStore(ev.target.value),className:"input-field",style:{padding:"6px 10px"}},
-          data.stores.map(st=>e("option",{key:st,value:st},st))))
+          data.stores.map(st=>e("option",{key:st,value:st},st)))),
+      refreshing&&e("span",{"data-testid":"back-refreshing",style:{fontSize:11,color:"#94a3b8",paddingBottom:8}},"最新を確認しています…")
     ),
-    loading&&!data&&e("div",{style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loading&&!data&&e("div",{"data-testid":"back-loading",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px"},onClick:()=>load(month)},"再読み込み")),
     data&&!list.length&&!loadErr&&e("div",{"data-testid":"back-empty",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},
@@ -3289,18 +3415,6 @@ function shatakuCalc(rent, bills, carryIn, res) {
   return {it: it, rent: rents};
 }
 
-function shatakuStay(month, inDate, outDate) {
-  var m = String(month || "").match(/^(\d{4})-(\d{2})$/);
-  if (!m) return null;
-  var y = +m[1], mo = +m[2], last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  var dayNo = function (s) { var x = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return x ? Math.round(Date.UTC(+x[1], +x[2] - 1, +x[3]) / 86400000) : null; };
-  var st = Math.round(Date.UTC(y, mo - 1, 1) / 86400000), en = st + last - 1;
-  var a = dayNo(inDate), b = dayNo(outDate);
-  var s = Math.max(st, a == null ? st : a), e = Math.min(en, b == null ? en : b);
-  if (s > e) return null;
-  return {days: e - s + 1, from: s - st + 1, to: e - st + 1, last: last};
-}
-
 const SHATAKU_SAVE_DELAY_MS=800;
 const SHATAKU_LABEL={elec:"電気代",gas:"ガス代",water:"水道代",net:"ネット代"};
 const shatakuMonthJa=m=>{const [y,mo]=String(m).split("-").map(Number);return y+"年"+mo+"月分";};
@@ -3332,7 +3446,7 @@ function parseShatakuYen(text){
   if(t==="")return 0;
   return /^\d+$/.test(t)?Number(t):NaN;
 }
-function ShatakuTab({selectedMonth,showToast,onChanged}){
+function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
   const [month,setMonth]=useState(selectedMonth||monthKeyOf(new Date()));
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(false);
@@ -3345,26 +3459,61 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
   const [ask,setAsk]=useState(null);
   const [busy,setBusy]=useState(false);
   const [adding,setAdding]=useState(null);
+  const [refreshing,setRefreshing]=useState(false);
   const pending=useRef(new Map());
-  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),seq=useRef(0),monthRef=useRef(month);
-  monthRef.current=month;
+  const edits=useRef(new Map());
+  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),seq=useRef(0),monthRef=useRef(month),flushP=useRef(null);
+  const shown=useRef(null),dataRef=useRef(null),infoRef=useRef({});
+  monthRef.current=month;dataRef.current=data;infoRef.current=info;
   const closed=!!(data&&data.closed);
 
-  const load=async m=>{
-    const my=++seq.current;
-    setLoading(true);setLoadErr("");
-    const r=await gasGet("getShataku",{month:m});
-    if(!mounted.current||my!==seq.current)return;
-    setLoading(false);
-    if(!r||r.success===false){setLoadErr(r&&r.refused?String(r.error||"見られません"):"読み込めませんでした。通信環境を確認して、もう一度お試しください。");return;}
+  const blocked=!closed&&!!(data&&data.inputBlock);
+  const ro=closed||blocked;
+
+  const apply=(m,r,since,keepTyping)=>{
     const v={},inf={};
-    (r.houses||[]).forEach(h=>{const it=r.items[h.id]||{};v[h.id]={...(it.row||{}),per:{...((it.row||{}).per||{})}};inf[h.id]={name:h.name,addr:h.addr||"",netNo:h.netNo||""};});
-    pending.current.forEach(p=>{ if(p.month===m&&v[p.houseId])v[p.houseId]={...p}; });
-    setVals(v);setInfo(inf);setTexts({});setBad({});setData(r);
+    (r.houses||[]).forEach(h=>{const it=(r.items||{})[h.id]||{};v[h.id]={...(it.row||{}),per:{...((it.row||{}).per||{})}};inf[h.id]={name:h.name,addr:h.addr||"",netNo:h.netNo||""};});
+
+    const over=p=>{ if(p.month!==m||!v[p.houseId])return; v[p.houseId]={rent:p.rent,elec:p.elec,gas:p.gas,water:p.water,net:p.net,per:{...(p.per||{})},saved:v[p.houseId].saved}; };
+    edits.current.forEach(p=>{ if(p.at>=since)over(p); });
+    pending.current.forEach(over);
+    if(keepTyping){
+
+      const prevH={};((dataRef.current&&dataRef.current.houses)||[]).forEach(h=>{prevH[h.id]=h;});
+      const cur=infoRef.current||{};
+      Object.keys(inf).forEach(k=>{const c=cur[k],ph=prevH[k];if(c&&ph&&(c.name!==ph.name||c.addr!==(ph.addr||"")||c.netNo!==(ph.netNo||"")))inf[k]=c;});
+    }else{setTexts({});setBad({});}
+    shown.current=m;
+    setVals(v);setInfo(inf);setData(r);
   };
-  const flush=async()=>{
-    if(timer.current){clearTimeout(timer.current);timer.current=null;}
-    if(saving.current||pending.current.size===0)return true;
+
+  const load=async(m,force)=>{
+    const my=++seq.current;
+    const c=force?null:tabCacheOf(uid,"sh").get(m);
+    setLoadErr("");
+    if(c){
+
+      apply(m,c.r,c.got,false);setLoading(false);
+      if(tabCacheFresh(c)){setRefreshing(false);return;}
+      setRefreshing(true);
+    }else if(shown.current!==m){
+
+      shown.current=null;
+      setData(null);setVals({});setInfo({});setTexts({});setBad({});setRefreshing(false);setLoading(true);
+    }else setRefreshing(true);
+    const f=await tabFetch(uid,"sh",m,!!force);
+    if(!mounted.current||my!==seq.current)return;
+    setLoading(false);setRefreshing(false);
+    const r=f.r;
+    if(!r||r.success===false){
+      if(r&&r.refused){shown.current=null;setData(null);setVals({});setLoadErr(String(r.error||"見られません"));}
+      else if(!c)setLoadErr("読み込めませんでした。通信環境を確認して、もう一度お試しください。");
+      return;
+    }
+    if(c&&tabSame(c.r,r))return;
+    apply(m,r,f.t0,!!c);
+  };
+  const flushRun=async()=>{
     saving.current=true;
     try{
       while(pending.current.size>0){
@@ -3372,17 +3521,51 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
         if(mounted.current)setStatus("saving");
         const r=await gasPost("saveShatakuMonth",{month:p.month,houseId:p.houseId,rent:p.rent,elec:p.elec,gas:p.gas,water:p.water,net:p.net,per:p.per});
         if(r&&r.cancelled){pending.current.clear();return false;}
-        if(r&&r.success!==false){const now=pending.current.get(k);if(now===p)pending.current.delete(k);if(onChanged)onChanged(p.month);continue;}
-        if(r&&r.refused){pending.current.delete(k);if(mounted.current){showToast(refusalText(r.error||"保存できませんでした"),"warning");setStatus("idle");load(monthRef.current);}continue;}
+        if(r&&r.success!==false){
+          shCachePatch(uid,p.month,p.houseId,p);
+          const now=pending.current.get(k);if(now===p)pending.current.delete(k);if(onChanged)onChanged(p.month);continue;
+        }
+        if(r&&r.refused){
+
+          pending.current.delete(k);edits.current.delete(k);tabCacheOf(uid,"sh").delete(p.month);
+          showToast(refusalText(r.error||"保存できませんでした"),"warning");
+          if(mounted.current){setStatus("idle");load(monthRef.current,true);}
+          continue;
+        }
         if(mounted.current)setStatus("error");
+        else{
+
+          pending.current.clear();
+          showToast("社宅費の金額を保存できませんでした。社宅費のタブを開いて、金額を確かめてください。","warning");
+        }
         return false;
       }
       if(mounted.current)setStatus("saved");
       return true;
     }finally{saving.current=false;}
   };
+
+  const flush=()=>{
+    if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    if(saving.current)return flushP.current||Promise.resolve(true);
+    if(pending.current.size===0)return Promise.resolve(true);
+    const p=flushRun();
+    flushP.current=p;tabFlushing.sh=p;
+    const done=()=>{ if(tabFlushing.sh===p)tabFlushing.sh=null; };
+    p.then(done,done);
+    return p;
+  };
   const schedule=()=>{ if(timer.current)clearTimeout(timer.current); timer.current=setTimeout(()=>{timer.current=null;flush();},SHATAKU_SAVE_DELAY_MS); };
-  useEffect(()=>{ load(month); },[month]);
+
+  useEffect(()=>{
+    let alive=true;
+    (async()=>{
+      const prev=tabFlushing.sh;
+      if(prev){setLoading(true);try{await prev;}catch{}}
+      if(alive)load(monthRef.current);
+    })();
+    return()=>{alive=false;};
+  },[]);
   useEffect(()=>{
     mounted.current=true;
     const warn=ev=>{ if(pending.current.size>0||saving.current){ev.preventDefault();ev.returnValue="";} };
@@ -3391,9 +3574,14 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
   },[]);
   useEffect(()=>{ if(status!=="saved")return; const t=setTimeout(()=>{ if(mounted.current)setStatus(s=>s==="saved"?"idle":s); },2000); return()=>clearTimeout(t); },[status]);
 
-  const queue=(hid,next)=>{ pending.current.set(month+"|"+hid,{month,houseId:hid,...next}); schedule(); };
+  const queue=(hid,next)=>{
+    const row={rent:next.rent,elec:next.elec,gas:next.gas,water:next.water,net:next.net,per:next.per||{}};
+    pending.current.set(month+"|"+hid,{month,houseId:hid,...row});
+    edits.current.set(month+"|"+hid,{month,houseId:hid,...row,at:Date.now()});
+    schedule();
+  };
   const onAmount=(hid,f,text)=>{
-    if(closed)return;
+    if(ro)return;
     const k=hid+"|"+f;
     setTexts(t=>({...t,[k]:text}));
     const n=parseShatakuYen(text);
@@ -3404,7 +3592,7 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
     queue(hid,next);
   };
   const onPeriod=(hid,f,end,value)=>{
-    if(closed)return;
+    if(ro)return;
     const per={...(vals[hid].per||{})};per[f]={...(per[f]||{from:"",to:""}),[end]:value};
     const next={...vals[hid],per};
     setVals(v=>({...v,[hid]:next}));
@@ -3417,7 +3605,7 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
     if(!String(cur.name).trim()){showToast("社宅名を入力してください","warning");setInfo(x=>({...x,[hid]:{...x[hid],name:h.name}}));return;}
     const r=await gasPost("saveShatakuHouse",{house:{id:hid,name:cur.name,addr:cur.addr,netNo:cur.netNo}});
 
-    if(r&&r.success!==false){showToast("社宅の情報を保存しました");if(mounted.current)setData(d=>d?{...d,houses:(d.houses||[]).map(x=>x.id===hid?{...x,name:cur.name,addr:cur.addr,netNo:cur.netNo}:x)}:d);if(onChanged)onChanged(month);}
+    if(r&&r.success!==false){showToast("社宅の情報を保存しました");shCachePatch(uid,month,hid,{house:{name:cur.name,addr:cur.addr,netNo:cur.netNo}});if(mounted.current)setData(d=>d?{...d,houses:(d.houses||[]).map(x=>x.id===hid?{...x,name:cur.name,addr:cur.addr,netNo:cur.netNo}:x)}:d);if(onChanged)onChanged(month);}
     else if(r&&!r.cancelled)showToast(refusalText(r.error||"保存できませんでした"),"warning");
   };
   const addHouse=async()=>{
@@ -3426,12 +3614,12 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
     setBusy(true);
     const r=await gasPost("saveShatakuHouse",{house:{name}});
     setBusy(false);
-    if(r&&r.success!==false){showToast(name+" を追加しました");setAdding(null);load(month);}
+    if(r&&r.success!==false){showToast(name+" を追加しました");setAdding(null);shCacheReset(uid);await load(month,true);if(onChanged)onChanged(month);}
     else if(r&&!r.cancelled)showToast(refusalText(r.error||"追加できませんでした"),"warning");
   };
   const delHouse=h=>setAsk({text:h.name+" を削除します。確定済みの月の記録は残ります。入居者がいる社宅は削除できません。",run:async()=>{
     const r=await gasPost("deleteShatakuHouse",{houseId:h.id});
-    if(r&&r.success!==false){showToast(h.name+" を削除しました");if(onChanged)onChanged(month);load(month);}
+    if(r&&r.success!==false){showToast(h.name+" を削除しました");shCacheReset(uid);await load(month,true);if(onChanged)onChanged(month);}
     else if(r&&!r.cancelled)showToast(refusalText(r.error||"削除できませんでした"),"warning");
   }});
   const doClose=async mode=>{
@@ -3440,12 +3628,12 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
     if(!ok){setBusy(false);showToast("保存できていない入力があるため、確定しませんでした","warning");return;}
     const r=await gasPost(mode==="open"||mode==="openLatest"?"openShataku":"closeShataku",{month,mode:mode==="latest"||mode==="openLatest"?"latest":"one"});
     setBusy(false);
-    if(r&&r.success!==false){showToast((mode==="open"||mode==="openLatest"?"確定を外しました：":"確定しました：")+(r.months||[month]).map(shatakuMonthJa).join("・"));if(onChanged)onChanged(month);load(month);}
-    else if(r&&!r.cancelled){showToast(refusalText(r.error||"できませんでした"),"warning");load(month);}
+    if(r&&r.success!==false){showToast((mode==="open"||mode==="openLatest"?"確定を外しました：":"確定しました：")+(r.months||[month]).map(shatakuMonthJa).join("・"));shCacheReset(uid);await load(month,true);if(onChanged)onChanged(month);}
+    else if(r&&!r.cancelled){showToast(refusalText(r.error||"できませんでした"),"warning");shCacheReset(uid);load(month,true);}
   };
-  const changeMonth=m=>{ if(busy)return; flush(); setMonth(m); };
+  const changeMonth=m=>{ if(busy||m===month)return; flush(); setMonth(m); load(m); };
 
-  const [y,mo]=month.split("-").map(Number);
+  const mo=Number(month.split("-")[1]);
   const yen=n=>(Number(n)||0).toLocaleString()+"円";
   const houses=(data&&data.houses)||[];
   const laterClosed=(data&&data.laterClosed)||[],laterOpen=(data&&data.laterOpen)||[];
@@ -3459,16 +3647,16 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
   const amtInput=(hid,f)=>{
     const k=hid+"|"+f,v=(vals[hid]||{})[f];
     const shown=texts[k]!=null?texts[k]:(Number(v)||0).toLocaleString();
-    return e("input",{className:"input-field sh-amt","data-testid":"sh-amt-"+f,inputMode:"numeric",maxLength:7,value:shown,disabled:closed,
+    return e("input",{className:"input-field sh-amt","data-testid":"sh-amt-"+f,inputMode:"numeric",maxLength:7,value:shown,disabled:ro,
       title:bad[k]?"0〜999,999円（6桁まで）の数字で入力してください":undefined,style:bad[k]?{borderColor:"#dc2626",background:"#fff1f2"}:undefined,
       onChange:ev=>onAmount(hid,f,ev.target.value),onBlur:()=>{if(!bad[k])setTexts(t=>{const c={...t};delete c[k];return c;});}});
   };
   const perInput=(hid,f)=>{
     const p=((vals[hid]||{}).per||{})[f]||{};
     return e("div",{className:"sh-per"},
-      e("input",{type:"date","data-testid":"sh-per-from",value:p.from||"",disabled:closed,className:"input-field",onChange:ev=>onPeriod(hid,f,"from",ev.target.value),"aria-label":SHATAKU_LABEL[f]+"の期間（開始）"}),
+      e("input",{type:"date","data-testid":"sh-per-from",value:p.from||"",disabled:ro,className:"input-field",onChange:ev=>onPeriod(hid,f,"from",ev.target.value),"aria-label":SHATAKU_LABEL[f]+"の期間（開始）"}),
       e("span",null,"〜"),
-      e("input",{type:"date","data-testid":"sh-per-to",value:p.to||"",disabled:closed,className:"input-field",onChange:ev=>onPeriod(hid,f,"to",ev.target.value),"aria-label":SHATAKU_LABEL[f]+"の期間（終了）"}));
+      e("input",{type:"date","data-testid":"sh-per-to",value:p.to||"",disabled:ro,className:"input-field",onChange:ev=>onPeriod(hid,f,"to",ev.target.value),"aria-label":SHATAKU_LABEL[f]+"の期間（終了）"}));
   };
   const perCell=(res,arr,testid)=>{
     const g0=shatakuGroups(res,arr),g=g0.every(x=>x.v===(g0[0]||{}).v)?g0.slice(0,1):g0;
@@ -3496,16 +3684,17 @@ function ShatakuTab({selectedMonth,showToast,onChanged}){
       e("button",{className:"btn btn-outline","data-testid":"sh-prev",style:{fontSize:12,padding:"5px 12px"},disabled:busy,onClick:()=>changeMonth(addMonths(month,-1))},"◀ 前月"),
       e("b",{"data-testid":"sh-month",style:{fontSize:18,color:"#1e3a5f",whiteSpace:"nowrap"}},shatakuMonthJa(month)),
       e("button",{className:"btn btn-outline","data-testid":"sh-next",style:{fontSize:12,padding:"5px 12px"},disabled:busy,onClick:()=>changeMonth(addMonths(month,1))},"翌月 ▶"),
-      data&&e("span",{"data-testid":"sh-state",style:{fontSize:12,fontWeight:700,padding:"2px 10px",borderRadius:20,background:closed?"#fee2e2":"#f1f5f9",color:closed?"#b91c1c":"#64748b"}},closed?"確定済み":"入力中"),
+      data&&e("span",{"data-testid":"sh-state",style:{fontSize:12,fontWeight:700,padding:"2px 10px",borderRadius:20,background:closed?"#fee2e2":blocked?"#fef3c7":"#f1f5f9",color:closed?"#b91c1c":blocked?"#92400e":"#64748b"}},closed?"確定済み":blocked?"入力できません":"入力中"),
       closeBtns,
       e("span",{"data-testid":"sh-status",style:{fontSize:12,fontWeight:700,color:status==="error"?"#dc2626":status==="saving"?"#d97706":"#059669"}},statusText),
-      status==="error"&&e("button",{className:"btn btn-outline","data-testid":"sh-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存")),
+      status==="error"&&e("button",{className:"btn btn-outline","data-testid":"sh-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存"),
+      refreshing&&e("span",{"data-testid":"sh-refreshing",style:{fontSize:11,color:"#94a3b8"}},"最新を確認しています…")),
     hint&&e("div",{"data-testid":"sh-hint",style:{fontSize:12,color:"#64748b",marginBottom:8}},hint),
     ask&&e("div",{"data-testid":"sh-ask",style:{background:"#fef2f2",border:"1px solid #fca5a5",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},
       e("span",null,ask.text),
       e("button",{className:"btn btn-primary","data-testid":"sh-ask-yes",style:{fontSize:12,padding:"4px 12px"},onClick:()=>{const a=ask;setAsk(null);a.run();}},"実行する"),
       e("button",{className:"btn btn-outline","data-testid":"sh-ask-no",style:{fontSize:12,padding:"4px 12px"},onClick:()=>setAsk(null)},"やめる")),
-    loading&&!data&&e("div",{style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loading&&!data&&e("div",{"data-testid":"sh-loading",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px"},onClick:()=>load(month)},"再読み込み")),
     data&&!loadErr&&!houses.length&&e("div",{"data-testid":"sh-empty",style:{padding:20,textAlign:"center",color:"#94a3b8",fontSize:13}},closed?"この月の社宅の記録はありません。":"社宅がまだ登録されていません。「＋ 社宅を追加」から登録してください。"),
@@ -4092,6 +4281,7 @@ function App(){
   const currentUserRef=useRef(currentUser);currentUserRef.current=currentUser;
   const viewRef=useRef(view);viewRef.current=view;
   const [selectedMonth,setSelectedMonth]=useState(`${TODAY.getFullYear()}-${String(TODAY.getMonth()+1).padStart(2,"0")}`);
+  const selMonthRef=useRef(selectedMonth);selMonthRef.current=selectedMonth;
   const [toast,setToast]=useState(null);
 
   const pendingStaffOps=useRef([]);
@@ -4168,11 +4358,13 @@ function App(){
   const [shHouses,setShHouses]=useState({uid:null,list:[]});
   const [shPrint,setShPrint]=useState({uid:null,month:null,shares:null});
   const shPrintSeq=useRef(0);
-  const loadShPrint=async month=>{
+
+  const loadShPrint=async(month,mode)=>{
     const cu=currentUserRef.current;
     if(!cu||cu.role!=="superadmin"||!authToken)return;
     const my=++shPrintSeq.current;
-    const r=await gasGet("getShataku",{month});
+    const c=tabCacheOf(cu.id,"sh").get(month);
+    const r=(c&&(mode==="cache"||(!mode&&tabCacheFresh(c))))?c.r:(await tabFetch(cu.id,"sh",month,!!mode)).r;
     if(my!==shPrintSeq.current)return;
     const cu2=currentUserRef.current;
     if(!cu2||cu2.id!==cu.id||!r||r.success===false)return;
@@ -4183,6 +4375,9 @@ function App(){
 
   const cuId=currentUser?currentUser.id:null,cuRole=currentUser?currentUser.role:null;
   useEffect(()=>{ if(cuRole==="superadmin"&&shHouses.uid!=null&&shHouses.uid===cuId)loadShPrint(selectedMonth); },[cuId,cuRole,selectedMonth,shHouses.uid]);
+
+  const backTabOn=cuId!=null&&backTab.uid===cuId&&backTab.stores.length>0;
+  useEffect(()=>{ if(backTabOn&&authToken&&!tabCacheFresh(tabCacheOf(cuId,"back").get(selectedMonth)))tabFetch(cuId,"back",selectedMonth).catch(()=>{}); },[cuId,backTabOn,selectedMonth]);
   const reloadFromGAS=useRef(null);
   const [reloading,setReloading]=useState(false);
 
@@ -4280,6 +4475,9 @@ function App(){
         const recParams={from:win.from,to:win.to};
         if(extraMonths.size)recParams.months=[...extraMonths].join(",");
 
+        const tabMonth=selMonthRef.current,tabVer={back:tabCache.ver.back,sh:tabCache.ver.sh};
+        recParams.tabMonth=tabMonth;
+
         const all=await gasGet("loadAll",recParams);
         if(!authToken||(all&&all.auth===false))return;
         const okAll=!!(all&&all.success!==false&&Array.isArray(all.employees)&&Array.isArray(all.admins));
@@ -4291,6 +4489,13 @@ function App(){
         appliedSeq.current=mySeq;
 
         if(okAll){const cu0=currentUserRef.current;setBackTab({uid:cu0?cu0.id:null,stores:Array.isArray(all.backStores)?all.backStores.map(String):[]});
+
+          tabCacheStale();
+          if(cu0){
+            tabCacheTake(cu0.id,"back",tabMonth,all.backs,loadStartedAt,tabVer.back);
+            tabCacheTake(cu0.id,"sh",tabMonth,all.shataku,loadStartedAt,tabVer.sh);
+            if(cu0.role==="superadmin"&&all.shataku&&tabMonth===selMonthRef.current)loadShPrint(tabMonth,"cache");
+          }
 
           setShHouses({uid:cu0?cu0.id:null,list:Array.isArray(all.shatakuHouses)?all.shatakuHouses:[]});}
 
@@ -4397,6 +4602,7 @@ function App(){
 
   const clearDevice=cu=>{
     cancelQueuedWrites();
+    tabCacheClear();
     setAuthToken(null);
     setRecRaw(prev=>{
       const keep={};
@@ -4828,7 +5034,8 @@ function App(){
             backTabStores:backTab.uid!=null&&currentUser&&backTab.uid===currentUser.id?backTab.stores:[],
 
             shatakuShares:currentUser&&shPrint.uid===currentUser.id&&shPrint.month===selectedMonth?shPrint.shares:null,
-            onShatakuChanged:m=>{ if(m===selectedMonth)loadShPrint(m); }}),
+
+            onShatakuChanged:m=>{ if(m<=selectedMonth)loadShPrint(selectedMonth,m===selectedMonth?"cache":"fresh"); }}),
           (view==="dashboard")&&currentUser.role==="superadmin"&&e(AdminDashboard,{employees,setEmployees,admins,setAdmins,records,queueStaffOp,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,currentUser,setCurrentUser,setView,applyWage,changePassword,resetStaffPassword,addStaff,
             shatakuShares:currentUser&&shPrint.uid===currentUser.id&&shPrint.month===selectedMonth?shPrint.shares:null,
             shatakuHouses:currentUser&&shHouses.uid===currentUser.id?shHouses.list:[]})
