@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7LcXq1iNNjHKrxoBsNUOEgxuSyUBl5h8TUD4EnUWPyY=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Dvr6+z7h/pTPC5uvZHiVXSqjrJGPZcD42iVxqzwF6Go=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -237,6 +237,12 @@ function dowIndexOf(dateStr){
   return new Date(parts[0],parts[1]-1,parts[2]).getDay();
 }
 function weekendBg(dateStr){return WEEKEND_BG[dowIndexOf(dateStr)];}
+
+function monthDates(month){
+  const m=String(month||"").match(/^(\d{4})-(\d{2})$/);if(!m)return [];
+  const last=new Date(+m[1],+m[2],0).getDate();
+  return Array.from({length:last},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
+}
 
 function dateLabelEl(dateStr){
   const idx=dowIndexOf(dateStr);
@@ -823,7 +829,18 @@ function isMonorailWork(empId,store){
 function needTravelCol(emp,recs){
   if(!emp)return false;
   if(isMonorailWork(emp.id,emp.store))return true;
-  return (recs||[]).some(r=>(r.travelTimes||[]).some(t=>t.start&&t.end));
+  return (recs||[]).some(r=>[...(r.travelTimes||[]),...(r.driveTimes||[])].some(t=>t.start&&t.end));
+}
+
+function shiftRel(ci,arr){
+  const base=toMin(ci);if(base==null)return [];
+  return (arr||[]).filter(x=>x&&x.start&&x.end&&x.start!==x.end).map(x=>{
+    let a=toMin(x.start),b=toMin(x.end);if(a==null||b==null)return null;
+    if(a<base)a+=1440;if(b<base)b+=1440;if(b<=a)b+=1440;return [a,b];}).filter(Boolean);
+}
+function driveOverlap(sg){
+  const d=shiftRel(sg.clockIn,sg.driveTimes),o=shiftRel(sg.clockIn,[...(sg.breaks||[]),...(sg.travelTimes||[])]);
+  return d.some(x=>o.some(y=>Math.min(x[1],y[1])>Math.max(x[0],y[0])));
 }
 
 function shortName(n){
@@ -860,14 +877,14 @@ function isMultiSeg(rec){return !!(rec&&Array.isArray(rec.segs)&&rec.segs.length
 function recSegs(rec){
   if(!rec)return [];
   if(isMultiSeg(rec))return rec.segs;
-  return [{store:rec.store||"",clockIn:rec.clockIn||"",clockOut:rec.clockOut||"",breaks:rec.breaks||[],travelTimes:rec.travelTimes||[],
+  return [{store:rec.store||"",clockIn:rec.clockIn||"",clockOut:rec.clockOut||"",breaks:rec.breaks||[],driveTimes:rec.driveTimes||[],travelTimes:rec.travelTimes||[],
     note:rec.note||"",status:rec.status,approvedBy:rec.approvedBy,approvedAt:rec.approvedAt,rejectBy:rec.rejectBy,rejectAt:rec.rejectAt,rejectReason:rec.rejectReason}];
 }
 const validRanges=arr=>(arr||[]).filter(x=>x&&x.start&&x.end).map(x=>({start:x.start,end:x.end}));
 function normSegs(segs){
   if(!Array.isArray(segs)||!segs.length)return null;
   return segs.slice(0,MAX_SEGS).map(s=>({store:String((s&&s.store)||""),clockIn:String((s&&s.clockIn)||""),clockOut:String((s&&s.clockOut)||""),
-    breaks:validRanges(s&&s.breaks),travelTimes:validRanges(s&&s.travelTimes),note:String((s&&s.note)||""),
+    breaks:validRanges(s&&s.breaks),driveTimes:validRanges(s&&s.driveTimes),travelTimes:validRanges(s&&s.travelTimes),note:String((s&&s.note)||""),
     status:(s&&s.status)||"submitted",approvedBy:(s&&s.approvedBy)||"",approvedAt:(s&&s.approvedAt)||"",
     rejectBy:(s&&s.rejectBy)||"",rejectAt:(s&&s.rejectAt)||"",rejectReason:(s&&s.rejectReason)||""}));
 }
@@ -922,9 +939,9 @@ function withDayFields(rec,segsIn){
   const segs=normSegs(segsIn||rec.segs);
   if(!segs)return rec;
   const parts=segParts(segs,rec.date);
-  const breaks=[],travels=[],notes=[],approvers=[],reasons=[];
+  const breaks=[],travels=[],drives=[],notes=[],approvers=[],reasons=[];
   segs.forEach(s=>{
-    breaks.push(...s.breaks);travels.push(...s.travelTimes);
+    breaks.push(...s.breaks);travels.push(...s.travelTimes);drives.push(...(s.driveTimes||[]));
     if(s.note)notes.push(segs.length>1?s.store+": "+s.note:s.note);
     if(s.status==="approved"&&s.approvedBy&&!approvers.includes(s.approvedBy))approvers.push(s.approvedBy);
     if(s.status==="rejected"&&s.rejectReason)reasons.push(segs.length>1?s.store+": "+s.rejectReason:s.rejectReason);
@@ -933,7 +950,7 @@ function withDayFields(rec,segsIn){
   const lastRej=[...segs].reverse().find(s=>s.status==="rejected");
 
   return {...rec,segs,store:segs[0].store,clockIn:(parts.length&&segOrderFor(segs,rec.date)!==segs)?parts[0].seg.clockIn:segs[0].clockIn,clockOut:parts.length?parts[parts.length-1].seg.clockOut:segs[segs.length-1].clockOut,
-    breaks,travelTimes:travels,note:notes.join(" / "),status:segsDayStatus(segs),
+    breaks,driveTimes:drives,travelTimes:travels,note:notes.join(" / "),status:segsDayStatus(segs),
     approvedBy:approvers.join("・")||undefined,approvedAt:segs.find(s=>s.approvedAt)?.approvedAt,
     rejectReason:reasons.join(" / ")||undefined,rejectBy:lastRej?(lastRej.rejectBy||undefined):undefined,rejectAt:lastRej?(lastRej.rejectAt||undefined):undefined};
 }
@@ -969,13 +986,13 @@ function patchSeg(rec,idx,patch){
 
 function expandDayRows(r){
   if(isMultiSeg(r)){
-    return {perRowStatus:true,rows:r.segs.map(s=>({store:s.store,clockIn:s.clockIn,clockOut:s.clockOut,breaks:s.breaks,travelTimes:s.travelTimes,
+    return {perRowStatus:true,rows:r.segs.map(s=>({store:s.store,clockIn:s.clockIn,clockOut:s.clockOut,breaks:s.breaks,driveTimes:s.driveTimes||[],travelTimes:s.travelTimes,
       note:s.note,status:s.status,approver:s.status==="approved"?s.approvedBy:s.status==="rejected"?s.rejectBy:null,isSub:false}))};
   }
   const {subs,rest}=splitSubStores(r.note);
-  const rows=[{store:r.store,clockIn:r.clockIn,clockOut:r.clockOut,breaks:r.breaks,travelTimes:r.travelTimes,note:rest,status:r.status,
+  const rows=[{store:r.store,clockIn:r.clockIn,clockOut:r.clockOut,breaks:r.breaks,driveTimes:r.driveTimes||[],travelTimes:r.travelTimes,note:rest,status:r.status,
     approver:r.status==="approved"?r.approvedBy:r.status==="rejected"?r.rejectBy:null,isSub:false,breakMinutes:r.breakMinutes}];
-  subs.forEach(s=>rows.push({store:s.store,clockIn:s.start,clockOut:s.end,breaks:null,travelTimes:null,note:"",status:null,approver:null,isSub:true}));
+  subs.forEach(s=>rows.push({store:s.store,clockIn:s.start,clockOut:s.end,breaks:null,driveTimes:null,travelTimes:null,note:"",status:null,approver:null,isSub:true}));
   return {perRowStatus:false,rows};
 }
 
@@ -1187,6 +1204,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
       ["対象日","…働いた日を選ぶ（今日ならそのまま）"],
       ["出勤・退勤","…実際の時刻を入れる"],
       ["休憩","…休憩した時間を入れる（なければ空のまま）"],
+      ["運転・移動","…モノレールの日だけ。現場の間を運転した時間は「運転」（労働時間）、同乗した時間は「移動」（実働から引く）に入れる"],
       ["提出する","ボタンを押す"],
     ].map(([a,b2],i)=>e("span",{key:i},e("b",null,a),b2)),true),
     box("info",[e("b",{key:"b"},"夜またぎも大丈夫です。"),e("br",{key:"br"}),
@@ -1539,7 +1557,8 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
     {k:"store",label:"店舗",w:7},
     {k:"in",label:"出勤",w:5.5,nowrap:true},
     {k:"out",label:"退勤",w:5.5,nowrap:true},
-    {k:"brk",label:"休憩",w:10},
+    {k:"brk",label:"休憩",w:9.5},
+    {k:"drv",label:"運転",w:9},
     {k:"trv",label:"移動",w:9},
     {k:"note",label:"備考",w:8.5},
     {k:"work",label:T_COL.work,w:8,nowrap:true},
@@ -1564,6 +1583,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
   ];
   const totalW=cols.reduce((s,c)=>s+c.w,0);
   const cellSt=c=>({whiteSpace:c.nowrap?"nowrap":"normal",wordBreak:c.nowrap?"normal":"break-all",textAlign:c.right?"right":"left"});
+  const dayMap={};(days||[]).forEach(r=>{dayMap[r.date]=r;});
 
   return e("div",null,
     isMgrClosed&&e("div",{style:{background:"#d1fae5",borderRadius:10,padding:"12px 16px",marginBottom:16}},
@@ -1572,13 +1592,16 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
     ),
 
     e("div",{className:"sticky-scroll","data-testid":"monthly-scroll",style:{overflow:"auto",maxHeight:"75vh"}},
-      e("table",{className:"table",style:{fontSize:10.5,tableLayout:"fixed",minWidth:980}},
+      e("table",{className:"table",style:{fontSize:10.5,tableLayout:"fixed",minWidth:showTravel?1060:980}},
         e("colgroup",null,...cols.map(c=>e("col",{key:c.k,style:{width:(c.w/totalW*100).toFixed(2)+"%"}}))),
         e("thead",null,e("tr",null,...cols.map(c=>e("th",{key:c.k,style:{padding:"6px 5px",whiteSpace:"normal",wordBreak:"break-all",position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},colHead(c.label))))),
         e("tbody",null,
-          days.length===0&&e("tr",null,e("td",{colSpan:cols.length,style:{textAlign:"center",color:"#94a3b8",padding:"24px"}},"データなし")),
 
-          ...days.flatMap(r=>{
+          ...monthDates(selectedMonth).flatMap(date=>{
+            const r0=dayMap[date];
+            if(!r0)return [e("tr",{key:date+"_none","data-date":date,"data-empty":"1",style:{background:weekendBg(date)||"#fcfcfd"}},
+              ...cols.map((c,ci)=>e("td",{key:c.k,style:{...cellSt(c),padding:"6px 5px",color:ci===0?undefined:"#cbd5e1",fontWeight:ci===0?600:undefined}},ci===0?dateLabelEl(date):"—")))];
+            const r=r0;
             const {rows,perRowStatus}=expandDayRows(r);
             const span=rows.length;
 
@@ -1597,6 +1620,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
                 e("td",{key:"i",style:{...cellSt({nowrap:true}),padding:pad(j),color:col,fontSize:fs}},row.clockIn||"—"),
                 e("td",{key:"o",style:{...cellSt({nowrap:true}),padding:pad(j),color:col,fontSize:fs}},row.clockOut||"—"),
                 e("td",{key:"b",style:{...cellSt({}),padding:pad(j),color:dim,fontSize:fs}},sub?"—":rangeText(row.breaks,row.breakMinutes?row.breakMinutes+"分":"—")),
+                showTravel&&e("td",{key:"dv",style:{...cellSt({}),padding:pad(j),color:sub?dim:"#15803d",fontSize:fs}},sub?"—":rangeText(row.driveTimes)),
                 showTravel&&e("td",{key:"t",style:{...cellSt({}),padding:pad(j),color:sub?dim:"#0369a1",fontSize:fs}},sub?"—":rangeText(row.travelTimes)),
                 e("td",{key:"n",style:{...cellSt({}),padding:pad(j),color:dim,fontSize:fs}},row.note||"—")
               );
@@ -1688,9 +1712,10 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
     {k:"store",label:"店舗",w:7,cls:"c-wrap"},
     {k:"in",label:"出勤",w:5,cls:"c-nowrap"},
     {k:"out",label:"退勤",w:5,cls:"c-nowrap"},
-    {k:"brk",label:"休憩",w:9.5,cls:"c-wrap"},
-    {k:"trv",label:"移動",w:8.5,cls:"c-wrap"},
-    {k:"note",label:"備考",w:8,cls:"c-wrap"},
+    {k:"brk",label:"休憩",w:8.5,cls:"c-wrap"},
+    {k:"drv",label:"運転",w:7.5,cls:"c-wrap"},
+    {k:"trv",label:"移動",w:7.5,cls:"c-wrap"},
+    {k:"note",label:"備考",w:7,cls:"c-wrap"},
     {k:"work",label:T_COL.work,w:6.4,cls:"c-nowrap"},
     {k:"normal",label:T_COL.normal,w:6.4,cls:"c-nowrap"},
     {k:"otOnly",label:T_COL.otOnly,w:6.4,cls:"c-nowrap"},
@@ -1741,7 +1766,7 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
         const dateLabel=`${m}/${dayNum}(${DOW[dowIdx]})`;
         const isWeekend=dowIdx===0||dowIdx===6;
         const rowCls=isWeekend?"row-weekend":"";
-        const {rows,perRowStatus}=r?expandDayRows(r):{rows:[{store:"",clockIn:"",clockOut:"",breaks:[],travelTimes:[],note:"",status:null,approver:null,isSub:false}],perRowStatus:false};
+        const {rows,perRowStatus}=r?expandDayRows(r):{rows:[{store:"",clockIn:"",clockOut:"",breaks:[],driveTimes:[],travelTimes:[],note:"",status:null,approver:null,isSub:false}],perRowStatus:false};
         const span=rows.length;
         const statusCell=(row,extra)=>e("td",{className:"c-wrap",...(extra||{})},
           r?S_LABEL_S[row.status||"draft"]:"—",
@@ -1755,7 +1780,7 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
             e("td",{key:"i",className:"c-nowrap"+sc},row.clockIn||"—"),
             e("td",{key:"o",className:"c-nowrap"+sc},row.clockOut||"—"),
             e("td",{key:"b",className:"c-wrap"+sc},(sub||!r)?"—":rangeText(row.breaks,row.breakMinutes?row.breakMinutes+"分":"—")),
-            ...(showTravel?[e("td",{key:"tv",className:"c-wrap"+sc},(sub||!r)?"—":rangeText(row.travelTimes))]:[]),
+            ...(showTravel?[e("td",{key:"dv",className:"c-wrap"+sc},(sub||!r)?"—":rangeText(row.driveTimes)),e("td",{key:"tv",className:"c-wrap"+sc},(sub||!r)?"—":rangeText(row.travelTimes))]:[]),
             e("td",{key:"n",className:"c-wrap"+sc},row.note||"—")
           );
           if(j===0)cells.push(
@@ -2255,12 +2280,12 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
       e("div",{className:"sticky-scroll","data-testid":"approval-scroll",style:{overflow:"auto",maxHeight:"75vh"}},
       e("table",{className:"table",style:{fontSize:13}},
 
-        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h,style:{position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},h)))),
+        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["運転","移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h,style:{position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},h)))),
         e("tbody",null,...selRecs.flatMap((r,i)=>{
           const calc=calcRecord({...r,hourlyWage:r.hourlyWage!=null?r.hourlyWage:(selEmp.hourlyWage??1000)});
           const dayStatus=effStatus(r);
           const hasData=r.clockIn||r.clockOut;
-          const segs=r.status===null?[{store:"",clockIn:"",clockOut:"",breaks:[],travelTimes:[],note:"",status:null}]:recSegs(r);
+          const segs=r.status===null?[{store:"",clockIn:"",clockOut:"",breaks:[],driveTimes:[],travelTimes:[],note:"",status:null}]:recSegs(r);
           const span=segs.length;
 
           const rowBg=weekendBg(r.date)||(!hasData&&dayStatus!=="rejected"?"#fafafa":undefined);
@@ -2293,6 +2318,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
               e("td",{key:"i"},sg.clockIn||"—"),
               e("td",{key:"o"},sg.clockOut||"—"),
               e("td",{key:"b",style:{fontSize:11,color:"#64748b"}},rangeText(sg.breaks)),
+              showTravel&&e("td",{key:"dv",style:{fontSize:11,color:"#15803d"}},rangeText(sg.driveTimes)),
               showTravel&&e("td",{key:"t",style:{fontSize:11,color:"#0369a1"}},rangeText(sg.travelTimes)),
               e("td",{key:"n",style:{fontSize:11,color:"#64748b",maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},sg.note||"—")
             );
@@ -2364,9 +2390,10 @@ function ShiftBand({date,segs,isBi,testid}){
 function toFormSeg(sg){
   return {store:sg.store||"",clockIn:sg.clockIn||"",clockOut:sg.clockOut||"",
     breaks:(sg.breaks&&sg.breaks.length)?sg.breaks.map(x=>({start:x.start,end:x.end})):[{start:"",end:""}],
+    driveTimes:(sg.driveTimes&&sg.driveTimes.length)?sg.driveTimes.map(x=>({start:x.start,end:x.end})):[{start:"",end:""}],
     travelTimes:(sg.travelTimes&&sg.travelTimes.length)?sg.travelTimes.map(x=>({start:x.start,end:x.end})):[{start:"",end:""}],note:sg.note||""};
 }
-function segsKey(list){return (list||[]).map(sg=>[sg.store||"",sg.clockIn||"",sg.clockOut||"",sg.note||"",validRanges(sg.breaks),validRanges(sg.travelTimes)]);}
+function segsKey(list){return (list||[]).map(sg=>[sg.store||"",sg.clockIn||"",sg.clockOut||"",sg.note||"",validRanges(sg.breaks),validRanges(sg.travelTimes),sg.store==="モノレール"?validRanges(sg.driveTimes):[]]);}
 
 function SubStoreEditor({idx,seg,status,rejectReason,disabled,canRemove,isBi,allStores,prevSeg,onChange,onRemove,showToast}){
   const num="①②③"[idx]||String(idx+1);
@@ -2410,6 +2437,7 @@ function SubStoreEditor({idx,seg,status,rejectReason,disabled,canRemove,isBi,all
     overlap&&e("div",{style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
       "⚠ "+L("出勤が前の店舗の勤務時間と重なっています","Clock-in overlaps the previous store",isBi)+"（"+prevSeg.clockIn+"〜"+prevSeg.clockOut+"）"),
     rangeRows("breaks",L("休憩時間","Break",isBi)),
+    isMono&&rangeRows("driveTimes",L("運転時間","Driving Time",isBi)),
     isMono&&rangeRows("travelTimes",L("移動時間","Travel Time",isBi)),
     e("input",{type:"text",value:seg.note,maxLength:NOTE_MAX,onChange:ev=>upd({note:ev.target.value}),className:"input-field",placeholder:L("店舗"+num+"の備考（任意）","Note for store "+(idx+1)+" (optional)",isBi),disabled}),
     e(LimitHint,{text:seg.note,max:NOTE_MAX,label:"備考"})
@@ -2443,7 +2471,7 @@ function lastWorkBefore(empRecs,date){
     const r=empRecs[d];if(!r)continue;
     const s0=isMultiSeg(r)?r.segs[0]:r;
     if(s0&&s0.clockIn&&s0.clockOut&&s0.clockIn!==s0.clockOut)
-      return {date:d,store:s0.store||r.store||"",clockIn:s0.clockIn,clockOut:s0.clockOut,breaks:validRanges(s0.breaks),travelTimes:validRanges(s0.travelTimes)};
+      return {date:d,store:s0.store||r.store||"",clockIn:s0.clockIn,clockOut:s0.clockOut,breaks:validRanges(s0.breaks),driveTimes:validRanges(s0.driveTimes),travelTimes:validRanges(s0.travelTimes)};
   }
   return null;
 }
@@ -2458,7 +2486,7 @@ function FavTimesBar({currentUser,isBi,form,selectedStore,editDate,empRecs,onApp
   const last=lastWorkBefore(empRecs,editDate);
   const isMono=selectedStore==="モノレール";
 
-  const pick=f=>({clockIn:f.clockIn,clockOut:f.clockOut,breaks:favRanges(f.breaks),travelTimes:isMono?favRanges(f.travelTimes):[]});
+  const pick=f=>({clockIn:f.clockIn,clockOut:f.clockOut,breaks:favRanges(f.breaks),driveTimes:isMono?favRanges(f.driveTimes):[],travelTimes:isMono?favRanges(f.travelTimes):[]});
   const save=async(next,okMsg)=>{
     if(busy)return false;
     setBusy(true);
@@ -2549,7 +2577,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     const t=setInterval(()=>{const now=formatDate(new Date());setTodayNow(prev=>prev===now?prev:now);setNowMin(nowMinOf());},60*1000);
     return()=>clearInterval(t);
   },[]);
-  const [form,setForm]=useState({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
+  const [form,setForm]=useState({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],driveTimes:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
   const [activeTab,setActiveTab]=useState("today");
 
   useEffect(()=>{ if(activeTab==="back"&&!(isAdmin&&backTabStores.length>0))setActiveTab("today"); },[activeTab,isAdmin,backTabStores.length]);
@@ -2588,6 +2616,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       JSON.stringify(vb(s0.breaks))===JSON.stringify(vb(form.breaks))&&
 
       JSON.stringify((s0.store||currentUser.store||"")==="モノレール"?vb(s0.travelTimes):[])===JSON.stringify(selectedStore==="モノレール"?vb(form.travelTimes):[])&&
+
+      JSON.stringify((s0.store||currentUser.store||"")==="モノレール"?vb(s0.driveTimes):[])===JSON.stringify(selectedStore==="モノレール"?vb(form.driveTimes):[])&&
       JSON.stringify(segsKey(isMultiSeg(rec)?rec.segs.slice(1):[]))===JSON.stringify(segsKey(extra));
     return !same;
   })();
@@ -2598,7 +2628,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   },[hasUnsaved]);
 
   const formSnap=(f,store,ex)=>JSON.stringify([f.clockIn||"",f.clockOut||"",f.note||"",store||"",
-    (f.breaks||[]).filter(x=>x.start&&x.end),store==="モノレール"?(f.travelTimes||[]).filter(x=>x.start&&x.end):[],segsKey(ex||extra)]);
+    (f.breaks||[]).filter(x=>x.start&&x.end),store==="モノレール"?(f.travelTimes||[]).filter(x=>x.start&&x.end):[],store==="モノレール"?(f.driveTimes||[]).filter(x=>x.start&&x.end):[],segsKey(ex||extra)]);
   const formBaseRef=useRef(null);
 
   useEffect(()=>{ if(!hasUnsaved)formBaseRef.current=formSnap(form,selectedStore,extra); });
@@ -2627,7 +2657,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     const s0=isMultiSeg(r)?r.segs[0]:r;
     const eb=s0.breaks&&s0.breaks.length?s0.breaks:[{start:"",end:""}];
     const et=s0.travelTimes&&s0.travelTimes.length?s0.travelTimes:[{start:"",end:""}];
-    setForm({clockIn:s0.clockIn||"",clockOut:s0.clockOut||"",breaks:eb,travelTimes:et,note:s0.note||""});
+    const ed=s0.driveTimes&&s0.driveTimes.length?s0.driveTimes:[{start:"",end:""}];
+    setForm({clockIn:s0.clockIn||"",clockOut:s0.clockOut||"",breaks:eb,driveTimes:ed,travelTimes:et,note:s0.note||""});
 
     setSelectedStore(s0.store||currentUser.store||"");
     setExtra(isMultiSeg(r)?r.segs.slice(1).map(toFormSeg):[]);
@@ -2651,7 +2682,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   };
   const summary=getMonthlySummary(currentUser.id);
 
-  const formSegs=()=>[{store:selectedStore,clockIn:form.clockIn,clockOut:form.clockOut,breaks:form.breaks,travelTimes:form.travelTimes,note:form.note},...extra];
+  const formSegs=()=>[{store:selectedStore,clockIn:form.clockIn,clockOut:form.clockOut,breaks:form.breaks,driveTimes:form.driveTimes,travelTimes:form.travelTimes,note:form.note},...extra];
 
   const dayWage=wageFor(currentUser,editDate);
   const calc=editDate?(extra.length?calcRecord({segs:formSegs(),date:editDate,hourlyWage:dayWage})
@@ -2676,10 +2707,14 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     const isMono=sg.store==="モノレール";
     const sameTime=arr=>(arr||[]).filter(b=>b.start&&b.end&&b.start===b.end);
     if(sameTime(sg.breaks).length>0)return pre+"休憩の開始と終了が同じ時刻です。修正してください。";
+    if(isMono&&sameTime(sg.driveTimes).length>0)return pre+"運転時間の開始と終了が同じ時刻です。修正してください。";
     if(isMono&&sameTime(sg.travelTimes).length>0)return pre+"移動時間の開始と終了が同じ時刻です。修正してください。";
     const outOfRange=arr=>(arr||[]).filter(b=>b.start&&b.end&&!isRangeWithinShift(sg.clockIn,sg.clockOut,b.start,b.end));
     if(outOfRange(sg.breaks).length>0)return pre+"勤務時間外の休憩があります。修正してください。";
+    if(isMono&&outOfRange(sg.driveTimes).length>0)return pre+"勤務時間外の運転時間があります。修正してください。";
     if(isMono&&outOfRange(sg.travelTimes).length>0)return pre+"勤務時間外の移動時間があります。修正してください。";
+
+    if(isMono&&driveOverlap(sg))return pre+"運転時間が、休憩または移動時間と重なっています。どちらか一方にしてください。";
     return null;
   };
 
@@ -2687,6 +2722,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     if(!canEdit0)return;
     setForm(f=>({...f,clockIn:t.clockIn,clockOut:t.clockOut,
       breaks:t.breaks&&t.breaks.length?t.breaks.map(x=>({...x})):[{start:"",end:""}],
+      driveTimes:t.driveTimes&&t.driveTimes.length?t.driveTimes.map(x=>({...x})):[{start:"",end:""}],
       travelTimes:t.travelTimes&&t.travelTimes.length?t.travelTimes.map(x=>({...x})):[{start:"",end:""}]}));
     showToast(msg);
   };
@@ -2738,6 +2774,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
         travelTimes:selectedStore==="モノレール"?form.travelTimes:[],
 
+        driveTimes:selectedStore==="モノレール"?(form.driveTimes||[]).filter(x=>x.start&&x.end):[],
+
         store:storeLocked?(rec.store||selectedStore):selectedStore,status:"submitted",
 
         rejectReason:undefined, rejectBy:undefined, rejectAt:undefined,
@@ -2749,7 +2787,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     const segs=segsIn.map((sg,i)=>{
       const saved=savedSegs&&savedSegs[i];
       if(saved&&saved.status==="approved")return saved;
-      return {store:sg.store,clockIn:sg.clockIn,clockOut:sg.clockOut,breaks:sg.breaks,travelTimes:sg.store==="モノレール"?sg.travelTimes:[],note:sg.note,status:"submitted"};
+      return {store:sg.store,clockIn:sg.clockIn,clockOut:sg.clockOut,breaks:sg.breaks,driveTimes:sg.store==="モノレール"?(sg.driveTimes||[]).filter(x=>x.start&&x.end):[],travelTimes:sg.store==="モノレール"?sg.travelTimes:[],note:sg.note,status:"submitted"};
     });
     const r=withDayFields({...rec,empId:currentUser.id,date:editDate,hourlyWage:dayWage,breakMinutes:undefined},segs);
     submitRecord(r);
@@ -2790,10 +2828,10 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       return false;
     });
     const outBreaks=bad(form.breaks);
-    const outTravels=isConstruction?bad(form.travelTimes):[];
-    if(outBreaks.length>0&&outTravels.length>0)showToast("休憩・移動時間が出勤〜退勤の範囲外です。修正してください","warning");
+    const outTravels=isConstruction?[...bad(form.travelTimes),...bad(form.driveTimes)]:[];
+    if(outBreaks.length>0&&outTravels.length>0)showToast("休憩・運転・移動時間が出勤〜退勤の範囲外です。修正してください","warning");
     else if(outBreaks.length>0)showToast("休憩時間が出勤〜退勤の範囲外です。修正してください","warning");
-    else if(outTravels.length>0)showToast("移動時間が出勤〜退勤の範囲外です。修正してください","warning");
+    else if(outTravels.length>0)showToast("運転・移動時間が出勤〜退勤の範囲外です。修正してください","warning");
   };
   const doReset=async()=>{
 
@@ -2812,7 +2850,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       delete empRecs[editDate];
       return {...prev,[currentUser.id]:empRecs};
     });
-    setForm({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
+    setForm({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],driveTimes:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
     setSelectedStore(currentUser.store||"");
     setExtra([]);
     showToast(editDate+"のデータをリセットしました");
@@ -2949,6 +2987,20 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
           ))
         ),
 
+        isConstruction&&e("div",{"data-testid":"drive-block",style:{marginBottom:14}},
+          e("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
+            e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},L("運転時間","Driving Time",isBi)),
+            canEdit0&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,driveTimes:[...f.driveTimes,{start:"",end:""}]})),style:{fontSize:11,padding:"2px 10px",borderRadius:20,border:"1.5px solid #1e3a5f",background:"white",color:"#1e3a5f",cursor:"pointer",fontWeight:700}},L("＋ 追加","＋ Add",isBi))
+          ),
+          ...(form.driveTimes||[{start:"",end:""}]).map((t,i)=>e("div",{key:i,style:{display:"flex",gap:8,alignItems:"center",marginBottom:6}},
+            e("span",{style:{fontSize:11,color:"#94a3b8",width:16,textAlign:"right",flexShrink:0}},i+1),
+            e("input",{type:"time",value:t.start,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.driveTimes];ts[i]={...ts[i],start:v};return{...f,driveTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
+            e("span",{style:{color:"#94a3b8",fontSize:12}},"〜"),
+            e("input",{type:"time",value:t.end,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.driveTimes];ts[i]={...ts[i],end:v};return{...f,driveTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
+            canEdit0&&(form.driveTimes||[]).length>1&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,driveTimes:f.driveTimes.filter((_,j)=>j!==i)})),style:{fontSize:12,width:24,height:24,borderRadius:"50%",border:"none",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontWeight:700}},"×")
+          ))
+        ),
+
         isConstruction&&e("div",{style:{marginBottom:14}},
           e("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:6}},
             e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},L("移動時間","Travel Time",isBi)),
@@ -2975,7 +3027,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
           onRemove:()=>setExtra(ex=>ex.filter((_,j)=>j!==i)),showToast})),
         canEdit&&!anySegApproved&&extra.length<MAX_SEGS-1&&e("div",{style:{marginBottom:16}},
           e("button",{type:"button",className:"btn btn-outline",style:{fontSize:13,padding:"7px 16px"},
-            onClick:()=>setExtra(ex=>[...ex,{store:"",clockIn:"",clockOut:"",breaks:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""}])},
+            onClick:()=>setExtra(ex=>[...ex,{store:"",clockIn:"",clockOut:"",breaks:[{start:"",end:""}],driveTimes:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""}])},
             "＋ "+L("同じ日に別の店舗でも働いた（店舗を追加）","Add another store for this day",isBi)),
           e("div",{style:{fontSize:11,color:"#94a3b8",marginTop:4}},L("店舗ごとに出勤・退勤・休憩を入れます。店舗の間の空き時間は自動で除かれます（休憩に入れる必要はありません）。承認はその店舗の店長が行います。","Enter clock in/out and breaks per store. Gaps between stores are excluded automatically; each store's manager approves their part.",isBi))
         ),
@@ -3014,6 +3066,19 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
             "⚠ 勤務時間外の休憩があります（"+invalidBreaks.map(b=>b.start+"〜"+b.end).join("・")+"）"
           );
         })(),
+
+        isConstruction&&(()=>{
+          if(!form.clockIn||!form.clockOut)return null;
+          const invalid=(form.driveTimes||[]).filter(t=>t.start&&t.end&&!isRangeWithinShift(form.clockIn,form.clockOut,t.start,t.end));
+          if(invalid.length===0)return null;
+          return e("div",{style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
+            "⚠ "+L("勤務時間外の運転時間があります","Driving time outside work hours",isBi)+"（"+invalid.map(t=>t.start+"〜"+t.end).join("・")+"）"
+          );
+        })(),
+
+        isConstruction&&form.clockIn&&driveOverlap({clockIn:form.clockIn,breaks:form.breaks,driveTimes:form.driveTimes,travelTimes:form.travelTimes})&&
+          e("div",{"data-testid":"drive-overlap-warning",style:{background:"#fee2e2",borderRadius:8,padding:"8px 14px",marginBottom:8,fontSize:12,color:"#991b1b",fontWeight:600}},
+            "⚠ "+L("運転時間が、休憩または移動時間と重なっています。どちらか一方にしてください（このままでは提出できません）。","Driving time overlaps a break or travel time. Use only one.",isBi)),
 
         isConstruction&&(()=>{
           if(!form.clockIn||!form.clockOut)return null;
