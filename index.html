@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-29WaLq9RrkOYPkV63v3MUHJnwR9egUn4ZQwSBGLW6oQ=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-swU/ypIKYXECRsBIFLRkPq3G2j+sWLLvlrn3kwWsmCg=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -167,6 +167,17 @@ const sortByEmpNo = list => [...list].sort((a,b)=>{
   if (nb != null) return 1;
   const d = storeOrder(a.store) - storeOrder(b.store);
   return d !== 0 ? d : String(a.name).localeCompare(String(b.name), "ja");
+});
+
+const sortByStoreEmpNo = list => [...list].sort((a,b)=>{
+  const d = storeOrder(a.store) - storeOrder(b.store);
+  if (d !== 0) return d;
+  if (String(a.store) !== String(b.store)) return String(a.store).localeCompare(String(b.store), "ja");
+  const na = normEmpNo(a.empNo), nb = normEmpNo(b.empNo);
+  if (na != null && nb != null) return na - nb;
+  if (na != null) return -1;
+  if (nb != null) return 1;
+  return String(a.name).localeCompare(String(b.name), "ja");
 });
 
 const groupByStore = list => {
@@ -1344,7 +1355,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
     isOwner&&e("div",null,
       h(6,"従業員を追加する"),
       p([tag("👥 従業員設定"),"から追加します。"]),
-      list(["入社日（最初は今日。入社日のある月より前の承認管理・月次一覧・全員分の印刷には出ません。入社日より前の日の勤怠は提出できません）","社員番号（任意・数字のみ。全員分を印刷するときの並び順に使う）","氏名","ログインID（本人のメールアドレス）","部署・所属店舗","役割（一般／管理者／オーナー）","給与形態（時給／月給）と金額"],true),
+      list(["入社日（最初は今日。入社日のある月より前の承認管理・月次一覧・全員分の印刷には出ません。入社日より前の日の勤怠は提出できません）","社員番号（任意・数字のみ。全員分の印刷の並び順と、従業員設定の表で店舗の中の並び順に使う。未設定の人は店舗の最後）","氏名","ログインID（本人のメールアドレス）","部署・所属店舗","役割（一般／管理者／オーナー）","給与形態（時給／月給）と金額"],true),
       box("own",["追加した人の初期パスワードは ",e("b",{key:"b"},INITIAL_PASSWORD)," です。本人に伝えてください。"]),
       box("info","オーナーは必ず1人以上必要です。最後の1人のオーナーは、役割の変更・退職・削除ができません（先に別の人をオーナーにしてください）。"),
       box("warn",[e("b",{key:"b"},"ログインIDは全員バラバラにしてください。"),"同じものは登録できません。"]),
@@ -4182,7 +4193,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
 
       e("div",{"data-testid":"staff-scroll",style:{overflow:"auto",maxHeight:"75vh",marginTop:16,border:"1px solid #e2e8f0",borderRadius:10}},e("table",{className:"table",style:{fontSize:12}},
         e("thead",null,e("tr",null,["社員番号","氏名","ログインID","部署","店舗","役割","給与","交通費","お酒バック","社宅","担当店舗","パスワード","英語","操作"].map(h=>e("th",{key:h,className:h==="操作"?"sticky-op":undefined,style:{whiteSpace:"nowrap",position:"sticky",top:0,zIndex:h==="操作"?4:3,background:"#f8fafc"}},h)))),
-        e("tbody",null,...sortByStore([...employees,...admins].filter(emp=>showRetired||!isRetiredAt(emp,thisMonthKey))).flatMap((emp,i,arr)=>[
+        e("tbody",null,...sortByStoreEmpNo([...employees,...admins].filter(emp=>showRetired||!isRetiredAt(emp,thisMonthKey))).flatMap((emp,i,arr)=>[
 
           (i===0||arr[i-1].store!==emp.store)
             ? e("tr",{key:"h-"+emp.store},
