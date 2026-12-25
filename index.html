@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nJTQfcc0v+l+cUSDvp13SIhbLREu5vuq36hX+RSLbgc=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VY3h9hoO0twAk1OhbNDR9cedskG1ikT4uif2fWj7fj8=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -31,7 +31,8 @@ body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:#f0f2f5;mi
   .print-table.dense th,.print-table.dense td{padding:1px 2px;line-height:1.15}
   .print-table.multi{page-break-inside:auto}
   .print-table.multi thead{display:table-header-group}
-  .print-table.multi tfoot{display:table-row-group}   
+  .print-table tfoot{display:table-row-group}   
+  .print-notes{font-size:8px;line-height:1.35;margin-top:4px;border:1px solid #555;padding:3px 5px;word-break:break-all}
   h2{font-size:11px!important;margin-bottom:2px!important}
   p{font-size:8px!important;margin-bottom:2px!important}
 }
@@ -46,6 +47,7 @@ body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:#f0f2f5;mi
 .btn-danger{background:#dc2626;color:white}.btn-danger:hover{background:#b91c1c}
 .btn-warning{background:#d97706;color:white}.btn-warning:hover{background:#b45309}
 .btn-outline{background:white;color:#1e3a5f;border:2px solid #1e3a5f}.btn-outline:hover{background:#f0f4f8}
+.btn:disabled,.btn:disabled:hover{background:#e5e7eb;color:#6b7280;border-color:#d1d5db;cursor:not-allowed}
 .card{background:white;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:20px}
 .input-field{width:100%;padding:10px 14px;border:1.5px solid #d1d5db;border-radius:8px;font-family:inherit;font-size:14px;transition:border-color .15s;outline:none;color:#1e3a5f;background:white}
 input[type="time"],input[type="date"],input[type="month"]{
@@ -56,6 +58,9 @@ input[type="time"],input[type="date"],input[type="month"]{
 .tab{padding:10px 14px;border:none;background:transparent;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;transition:all .15s;white-space:nowrap}
 .tab.active{color:#1e3a5f;border-bottom-color:#1e3a5f}
 .emp-tab{text-align:center;line-height:1.35}
+.emp-tabs{display:flex;gap:4px}
+.month-picker{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.month-picker input{width:176px;min-width:0}
 .sticky-op{position:sticky;right:0;background:#fff;z-index:1;box-shadow:-6px 0 6px -6px rgba(0,0,0,.25)}
 .back-scroll{max-height:70vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;width:fit-content;max-width:100%}
 .back-tbl{border-collapse:separate;border-spacing:0}
@@ -70,6 +75,7 @@ input[type="time"],input[type="date"],input[type="month"]{
 .back-tbl .bk-amt{width:110px;text-align:right;padding:6px 8px}
 .back-tbl .bk-amt:disabled{background:#f1f5f9;color:#94a3b8}
 .sh-card{margin-bottom:14px}
+.sh-tbl{table-layout:fixed;min-width:760px}
 .sh-tbl th,.sh-tbl td{vertical-align:middle}
 .sh-tbl .sh-k{font-weight:700;color:#1e3a5f;white-space:nowrap}
 .sh-tbl .sh-sub{font-size:11px;font-weight:400;color:#64748b}
@@ -104,6 +110,8 @@ input[type="time"],input[type="date"],input[type="month"]{
 @keyframes fadeIn{from{opacity:0;transform:translate(-50%,-55%)}to{opacity:1;transform:translate(-50%,-50%)}}
 .nav{background:#1e3a5f;color:white;padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:56px;flex-wrap:wrap}
 .nav-brand{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;font-size:15px;font-weight:700;letter-spacing:.08em}
+.nav-right{flex-wrap:wrap}
+.nav-right>*{white-space:nowrap}
 .stat-box{background:white;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 @media(max-width:600px){
   .card{padding:14px;border-radius:12px}
@@ -113,6 +121,17 @@ input[type="time"],input[type="date"],input[type="month"]{
   .table th,.table td{padding:8px 8px;font-size:11px;white-space:nowrap}
   .tab{padding:8px 10px;font-size:12px}
   .emp-tab{padding:8px 6px;flex:1 1 0;min-width:0;white-space:normal}
+  .emp-tabs.four{display:grid;grid-template-columns:repeat(2,1fr)}
+  .emp-tabs.many{display:grid;grid-template-columns:repeat(3,1fr)}
+  .emp-tabs.four .emp-tab,.emp-tabs.many .emp-tab{word-break:keep-all;padding:8px 3px;font-size:clamp(10px,2.8vw,12px)}
+  .month-picker input[type="month"]{flex:1 1 140px;width:140px;min-width:0;padding:8px 6px}
+  .sh-tbl{min-width:620px}
+  .sh-tbl col:first-child{width:29%!important}
+  .sh-tbl .sh-per{flex-direction:column;align-items:flex-start;gap:2px}
+  .sh-tbl .sh-per input{width:148px}
+  .sh-tbl .sh-per span{line-height:1;margin-left:66px}
+  .month-picker{flex:1 1 auto;max-width:calc(100vw - 72px)}
+  .month-picker .btn{padding:8px 8px!important}
   .stat-box{padding:12px 14px}
   .stat-grid{grid-template-columns:repeat(2,1fr)!important}
   .emp-header{flex-wrap:wrap!important;gap:8px!important}
@@ -262,10 +281,9 @@ function dateLabelEl(dateStr){
   return e("span",{"data-dow":idx},`${mo}/${d}`,e("span",{style:WEEKEND_FG[idx]?{color:WEEKEND_FG[idx]}:undefined},`(${DOW[idx]})`));
 }
 
-const BILINGUAL_IDS=[13,14];
-
 function L(ja,en,isBi){return isBi?`${ja} / ${en}`:ja;}
 
+const brk=(a,b)=>e(React.Fragment,{key:"ja"},a,e("wbr"),b);
 function LB(ja,en,isBi){return isBi?[ja,e("br",{key:"br"}),e("span",{key:"en",style:{fontSize:"0.85em",fontWeight:500}},en)]:ja;}
 
 function appDialog(msg,opt){
@@ -291,6 +309,19 @@ function appDialog(msg,opt){
     box.appendChild(t);box.appendChild(row);bg.appendChild(box);document.body.appendChild(bg);
     try{ok.focus();}catch{}
   });
+}
+
+const MONTH_OK=/^20\d{2}-(0[1-9]|1[0-2])$/;
+function MonthPicker({value,onChange,testid,disabled,inputStyle}){
+  const [typing,setTyping]=useState(null);
+  useEffect(()=>{setTyping(null);},[value]);
+  const nb={fontSize:12,padding:"6px 10px",whiteSpace:"nowrap"};
+  return e("div",{className:"month-picker"},
+    e("button",{type:"button",className:"btn btn-outline",style:nb,disabled,title:"前の月",onClick:()=>onChange(addMonths(value,-1))},"◀ 前月"),
+    e("input",{type:"month","data-testid":testid,value:typing==null?value:typing,disabled,"aria-label":"月",className:"input-field",style:{fontWeight:700,padding:"6px 10px",...(inputStyle||{})},
+      onChange:ev=>{const v=ev.target.value;if(!v){setTyping(null);return;} if(MONTH_OK.test(v)){setTyping(null);if(v!==value)onChange(v);}else setTyping(v);},
+      onBlur:()=>setTyping(null)}),
+    e("button",{type:"button",className:"btn btn-outline",style:nb,disabled,title:"次の月",onClick:()=>onChange(addMonths(value,1))},"翌月 ▶"));
 }
 const appConfirm=(msg,opt)=>appDialog(msg,{cancel:true,...(opt||{})});
 const appNotice=msg=>appDialog(msg,{});
@@ -554,6 +585,7 @@ async function applyCloseMany(closed,empIds,month,body){
       if(ok&&body.log)postLog(body.log);
     }else{
       ok=!!(r&&r.success!==false);
+      if(ok)tabCacheStale();
 
       if(r&&r.refused){lastRefusal=r.error||null;if(onRefusalReload)onRefusalReload();}
       if(ok&&body.log)afterLogResult(r,body.log);
@@ -804,7 +836,8 @@ const EXTRA_TABS={admin:["creative"],employee:["creative"]};
 const tabLabelOf=k=>(TAB_DEFS.find(t=>t.k===k)||{l:k}).l;
 const normHideTabsUI=(list,role)=>(list||[]).filter(k=>(ROLE_TABS[role]||ROLE_TABS.employee).includes(k)&&!(role==="superadmin"&&k==="staff"));
 const normGrantTabsUI=(list,role)=>(list||[]).filter(k=>(EXTRA_TABS[role]||[]).includes(k));
-const tabsOfUI=emp=>{const role=ROLE_TABS[emp.role]?emp.role:"employee";const h=normHideTabsUI(emp.hideTabs,role);return ROLE_TABS[role].filter(k=>!h.includes(k)).concat(normGrantTabsUI(emp.grantTabs,role));};
+
+const tabsOfUI=emp=>{if(emp.readOnly)return ["kintai"];const role=ROLE_TABS[emp.role]?emp.role:"employee";const h=normHideTabsUI(emp.hideTabs,role);return ROLE_TABS[role].filter(k=>!h.includes(k)).concat(normGrantTabsUI(emp.grantTabs,role));};
 
 const monthLabelJa=m=>{const [y,mo]=String(m||"").split("-");return y+"年"+Number(mo)+"月";};
 const isNoKintai=emp=>!!emp&&Array.isArray(emp.hideTabs)&&emp.hideTabs.includes("kintai");
@@ -933,6 +966,10 @@ function subStoreLabel(store){return "└"+(STORE_ABBR[store]||store);}
 
 const PRINT_DENSE_ROWS=42;
 const PRINT_MULTI_ROWS=54;
+
+const PRINT_SUB_LINE=0.75;
+const printLen=t=>[...String(t||"")].reduce((n,c)=>n+(/[ -~｡-ﾟ]/.test(c)?0.55:1),0);
+const printLines=(t,cap)=>Math.max(1,Math.ceil(printLen(t)/cap));
 
 const MAX_SEGS=3;
 function isMultiSeg(rec){return !!(rec&&Array.isArray(rec.segs)&&rec.segs.length>0);}
@@ -1082,7 +1119,7 @@ function RejectModal({empName,date,onSubmit,onCancel,busy}){
     display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}},
     e("div",{style:{background:"white",borderRadius:18,width:"100%",maxWidth:400,padding:22,margin:"auto"}},
       e("div",{style:{fontSize:17,fontWeight:700,color:"#1e3a5f",textAlign:"center"}},"差し戻す理由"),
-      e("div",{style:{fontSize:12.5,color:"#94a3b8",margin:"4px 0 16px",textAlign:"center"}},empName+"　"+date),
+      e("div",{style:{fontSize:12.5,color:"#64748b",margin:"4px 0 16px",textAlign:"center"}},empName+"　"+date),
       e("div",{style:{fontSize:12,color:"#64748b",fontWeight:700,marginBottom:6}},"理由を選んでください"),
       e("div",{style:{display:"flex",flexWrap:"wrap",gap:6,marginBottom:14}},
         ...REJECT_REASONS.map(r=>e("button",{key:r,type:"button",
@@ -1103,7 +1140,7 @@ function RejectModal({empName,date,onSubmit,onCancel,busy}){
       e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:16}},
         e("button",{className:"btn btn-warning","data-testid":"reject-submit",style:{width:"100%",opacity:busy?.6:1},disabled:!!busy,onClick:go},busy?"送信中…":"この理由で差し戻す"),
         e("button",{onClick:()=>{if(!busy)onCancel();},disabled:!!busy,style:{width:"100%",padding:8,border:"none",background:"none",
-          color:"#94a3b8",fontSize:12.5,cursor:busy?"default":"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
+          color:"#64748b",fontSize:12.5,cursor:busy?"default":"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
       )
     )
   );
@@ -1140,7 +1177,7 @@ function OwnerDeleteModal({currentUser,empName,rec,idx,busy,onSubmit,onCancel}){
     display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}},
     e("div",{"data-testid":"owner-delete-modal",style:{background:"white",borderRadius:18,width:"100%",maxWidth:420,padding:22,margin:"auto"}},
       e("div",{style:{fontSize:17,fontWeight:700,color:"#991b1b",textAlign:"center"}},"🗑 勤怠の削除"+(isOwnerUser?"（オーナー）":"（店長）")),
-      e("div",{style:{fontSize:12.5,color:"#94a3b8",margin:"4px 0 14px",textAlign:"center"}},empName+"　"+rec.date),
+      e("div",{style:{fontSize:12.5,color:"#64748b",margin:"4px 0 14px",textAlign:"center"}},empName+"　"+rec.date),
       e("div",{style:{background:"#f8fafc",border:"1.5px solid #e2e8f0",borderRadius:10,padding:"10px 12px",fontSize:13,marginBottom:12,lineHeight:1.8}},
         e("div",null,e("b",null,"削除する分："),segText(target)," ",
           target.status&&e("span",{className:`status-badge ${S_CLASS[target.status]}`,style:{fontSize:10}},S_LABEL[target.status])),
@@ -1179,7 +1216,7 @@ function OwnerDeleteModal({currentUser,empName,rec,idx,busy,onSubmit,onCancel}){
       e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:16}},
         e("button",{className:"btn btn-danger",style:{width:"100%"},disabled:busy||checking,onClick:go},(busy||checking)?"削除中…":"削除する"),
         e("button",{onClick:onCancel,disabled:busy,style:{width:"100%",padding:8,border:"none",background:"none",
-          color:"#94a3b8",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
+          color:"#64748b",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
       )
     )
   );
@@ -1203,7 +1240,7 @@ function OwnerPasswordModal({currentUser,actionLabel,onCancel,onConfirm}){
     display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}},
     e("div",{style:{background:"white",borderRadius:18,width:"100%",maxWidth:360,padding:22,margin:"auto"}},
       e("div",{style:{fontSize:17,fontWeight:700,color:"#1e3a5f",textAlign:"center"}},"🔒 本人確認"),
-      e("div",{style:{fontSize:12.5,color:"#94a3b8",margin:"4px 0 16px",textAlign:"center"}},
+      e("div",{style:{fontSize:12.5,color:"#64748b",margin:"4px 0 16px",textAlign:"center"}},
         actionLabel+"には、オーナー本人のパスワード確認が必要です"),
       e("input",{type:"password",value:pw,autoFocus:true,
         onChange:ev=>{setPw(ev.target.value);setErr(null);},
@@ -1215,7 +1252,7 @@ function OwnerPasswordModal({currentUser,actionLabel,onCancel,onConfirm}){
       e("div",{style:{display:"flex",flexDirection:"column",gap:8,marginTop:16}},
         e("button",{className:"btn btn-primary",style:{width:"100%"},disabled:checking,onClick:go},checking?"確認中…":"確認して実行"),
         e("button",{onClick:onCancel,style:{width:"100%",padding:8,border:"none",background:"none",
-          color:"#94a3b8",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
+          color:"#64748b",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}},"キャンセル")
       )
     )
   );
@@ -1366,21 +1403,22 @@ function HelpModal({isAdmin,isOwner,onClose}){
       [tag("🍶 お酒バック計算"),"を開き、月と店舗を選びます。縦が日付、横がその店舗のバック対象者です。金額を入れると",e("b",{key:"1"},"自動で保存"),"されます（右上に「✓ 保存しました」と出ます）。",e("br",{key:"2"}),
        "一番下に「この店舗の合計」「全店舗の合計」（2店舗以上でバックがある人は店舗ごとの内訳つき）「報酬」（全店舗の合計の10％・1円未満切り上げ）が出ます。",e("br",{key:"3"}),
        "バック対象者は、オーナーが",tag("👥 従業員設定"),"の「お酒バック」の欄で決めます（「対象」にチェック → バック対象店舗を選ぶ。複数選べます）。",e("br",{key:"4"}),
-       "月締めした人の列は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。",e("br",{key:"5"}),
+       "確定した店舗の分は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。",e("br",{key:"5"}),
        "一度開いた月は、次に開いたときにすぐ表示されます。「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています（ほかの人が入れた金額は、確認が終わると表示されます）。"]),
 
     qa("お酒バックを確定する（担当店長・オーナー）",
       [tag("🍶 お酒バック計算"),"で月と店舗を選び、全部の日を入れ終わったら「✔ この店舗の○月分を確定」を押します。確定すると金額は直せなくなります（解除はオーナーのみ）。",e("br",{key:"1"}),
        e("b",{key:"2"},"バック対象者がいる店舗は、お酒バックを確定しないと、承認管理でその店舗の月締めができません"),"（金額が0円の月も確定が必要です）。",e("br",{key:"3"}),
-       "2店舗でバックがある人は、自分の店舗の確定だけで月締めできます。給与計算は、全店舗の確定が終わってから行ってください。"]),
+       "2店舗でバックがある人は、自分の店舗の確定だけで月締めできます。月締めした後でも、ほかの店舗のバックは、その店舗を確定するまで入力できます。給与計算は、全店舗の確定が終わってから行ってください。",e("br",{key:"4"}),
+       "金額が保存できていないとき・赤い枠の欄が残っているときは、確定できません。"]),
     isOwner&&qa("人ごとに表示するタブを選ぶ（オーナー）",
-      [tag("👥 従業員設定"),"でその人の「詳細・編集」を押し、「表示するタブ」でチェックを外すと、そのタブは画面に出なくなります（裏側でも使えなくなります）。役割で使えるタブの中から外すだけで、増やすことはできません。",e("br",{key:"1"}),
+      [tag("👥 従業員設定"),"でその人の「詳細・編集 ›」を押し、「表示するタブ」でチェックを外すと、そのタブは画面に出なくなります（裏側でも使えなくなります）。役割で使えるタブの中から外すだけで、増やすことはできません。",e("br",{key:"1"}),
        "「📋 出勤簿」は日次入力と月次一覧をまとめたものです。外すと、その人は出退勤を入力できず、承認管理・月次一覧・月締め・印刷・給与の集計にも出なくなります（承認だけをする店長などに使います。給与はアプリの外で計算してください）。",e("br",{key:"2"}),
        "例外として「💼 クリエイティブ報酬」だけは、店長・一般の従業員にもチェックで出せます（入力担当の人）。"]),
     isOwner&&qa("クリエイティブ報酬を入力する（オーナー・入力担当）",
       [tag("💼 クリエイティブ報酬"),"で月を選び、「＋ メンバー追加」でメンバー（報酬を受け取る人。アプリにはログインしません）を足して、報酬金額・育成給を入れると自動で保存されます。",e("br",{key:"1"}),
        "小計＝報酬金額＋育成給、消費税＝小計×10％（1円未満切り上げ）、合計＝小計＋消費税です。全員分を入れたら「確定」を押します（確定後は直せません。解除はオーナーのみ）。",e("br",{key:"2"}),
-       "メンバーに終了月を入れると、翌月から表に出なくなります（過去の金額は残ります）。"]),
+       "メンバーは、開始月から終了月までの表に出ます（追加したときの開始月は、開いている月）。終了月を入れると、翌月から出なくなります（過去の金額は残ります）。"]),
 
     isOwner&&qa("社宅費を計算する（オーナー）",
       [tag("🏠 社宅費"),"を開き、月を選びます（◀ 前月／翌月 ▶）。社宅ごとに、家賃（1人分の金額）と、電気・ガス・水道・ネット代の請求額・期間を入れると",e("b",{key:"1"},"自動で保存"),"されます。",e("br",{key:"2"}),
@@ -1421,15 +1459,15 @@ function HelpModal({isAdmin,isOwner,onClose}){
       box("warn",[e("b",{key:"b"},"ログインIDは全員バラバラにしてください。"),"同じものは登録できません。"]),
 
       h(7,"オーナーの操作"),
-      qa("パスワードを忘れたと言われた","従業員設定で、その人の「詳細・編集」→ 下の「パスワード初期化」を押すと初期パスワードに戻ります。その人の端末はすべてログアウトになります。"),
+      qa("パスワードを忘れたと言われた","従業員設定で、その人の「詳細・編集 ›」→ 下の「パスワード初期化」を押すと初期パスワードに戻ります。その人の端末はすべてログアウトになります。"),
       qa("端末（スマホなど）をなくしたと言われた","その人の「パスワード初期化」を押してください。なくした端末を含め、その人の端末はすべてログアウトになります。"),
       qa("入社日を直したい・前から働いている人の入社日を入れたい",
-        ["従業員設定でその人の「編集」を押し、氏名の下の「入社日」を直して保存します。空欄にすると「最初から在籍」になり、どの月の一覧にも出ます。",e("br",{key:"1"}),
+        ["従業員設定でその人の「詳細・編集 ›」を押し、「基本」の「入社日」を直して保存します。空欄にすると「最初から在籍」になり、どの月の一覧にも出ます。",e("br",{key:"1"}),
          "入社日のある月より前の承認管理・月次一覧・全員分の印刷には出ません（ただし、その月に勤怠の記録がある人は出ます）。",e("br",{key:"2"}),
          "入社日より前の日の勤怠は、本人も店長・オーナーも新しく提出できません。「入社日より前の日は提出できません」と言われたら、入社日が合っているか確かめて直してください（すでに保存されている記録の承認・差戻しはできます）。"]),
       qa("従業員が辞めた",
-        ["従業員設定でその人の「退職」を押し、退職月（当月末／前月末）を選んで「退職にする」を押します。",e("br",{key:"1"}),
-         "退職月までは、その人の勤怠の入力・承認・月締め・印刷が今までどおりできます。",e("b",{key:"2"},"翌月からはログインできなくなり、一覧にも出なくなります。"),e("br",{key:"3"}),
+        ["従業員設定でその人の「詳細・編集 ›」→ 下の「退職」を押し、退職月（当月末／前月末）を選んで「退職にする」を押します。",e("br",{key:"1"}),
+         "退職月までは、その人の勤怠の入力・承認・月締め・印刷が今までどおりできます。",e("b",{key:"2"},"翌月からは一覧に出なくなります。")," 本人は、退職月の翌月から3か月間は見るだけでログインできます（入力・提出はできません）。そのあとはログインできなくなります。",e("br",{key:"3"}),
          "過去の月の勤怠・給与は、ダッシュボードで月を選べばいつでも見られます。従業員設定には「退職者を表示」を押したときだけ出ます（「退職を取り消す」で元に戻せます）。",e("br",{key:"4"}),
          "「完全に削除」は、間違えて追加した人を消すとき用です。削除すると、その人の過去の勤怠が画面・印刷に出なくなります。"]),
       qa("本人と連絡が取れない日の勤怠を消したい",
@@ -1437,15 +1475,15 @@ function HelpModal({isAdmin,isOwner,onClose}){
          "消せるのは",e("b",{key:"2"},"承認待ち・差戻し中の分だけ"),"です（承認済みの分・月締め済みの月は消せません）。",e("br",{key:"3"}),
          "同じ日に2つの店舗で働いた日は、押した店舗の分だけ消えます。残った店舗の分はそのままの状態で（承認済みなら承認済みのまま）集計に入り、労働時間は残った分だけで計算し直されます。",e("br",{key:"4"}),
          "元に戻せません。本人には通知されないので、LINEなどで伝えてください。"]),
-      qa("交通費を支給したい",["従業員設定の「編集」で、その人の「交通費」の「支給する」にチェックを入れ、日額を入れて保存します（追加するときも同じ欄があります）。",e("br",{key:"1"}),
+      qa("交通費を支給したい",["従業員設定の「詳細・編集 ›」で、その人の「交通費」の「支給する」にチェックを入れ、日額を入れて保存します（追加するときも同じ欄があります）。",e("br",{key:"1"}),
          "月次一覧・印刷帳票の合計欄に「交通費　○日 × ¥○ ＝ ¥○」が、給与の合計とは別の行で出ます。日数はその月の承認済みの",e("b",{key:"2"},"労働日数"),"（同じ日に2店舗で働いた日も1日）です。",e("br",{key:"3"}),
          "金額なので、見られるのは管理者・オーナーだけです。",e("br",{key:"4"}),
          "日額や「支給する／しない」を変えて保存するときは、",e("b",{key:"5"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。選んだ月より前の月は変わりません。月締め済みの月も選べます。",e("br",{key:"6"}),
          "交通費の支給は2026年10月分からです（それより前の月には出ません）。"]),
-      qa("時給が変わった",["従業員設定の「編集」から変更します。保存するとき「何月分から」を選ぶと、",e("b",{key:"b"},"その月以降の記録（承認済みの日も含む）が新しい時給で計算し直されます"),"（初期値は当月）。",e("br",{key:"1"}),
+      qa("時給が変わった",["従業員設定の「詳細・編集 ›」から変更します。保存するとき「何月分から」を選ぶと、",e("b",{key:"b"},"その月以降の記録（承認済みの日も含む）が新しい時給で計算し直されます"),"（初期値は当月）。",e("br",{key:"1"}),
          "選んだ月より前の月の金額は変わりません。",e("b",{key:"2"},"選んだ月が月締め済みでも書き換わります"),"（給与を支払った後の月を選ぶと、支払った額と合わなくなるので注意）。月給制の方には関係ありません。"]),
       qa("時給制と月給制を切り替えたい・月給額が変わった",
-        ["従業員設定の「編集」で給与形態（時給／月給）や月給額を変えると、",e("b",{key:"1"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。",e("br",{key:"2"}),
+        ["従業員設定の「詳細・編集 ›」で給与形態（時給／月給）や月給額を変えると、",e("b",{key:"1"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。",e("br",{key:"2"}),
          "選んだ月より前の月の表示（月次一覧・印刷）は変わりません。「来月分から」を選ぶと、月が替わったときに自動で切り替わります。",e("br",{key:"3"}),
 
          "選んだ月以降にすでに提出済みの日は、スプレッドシートの「時給」「日給」の列も新しい設定に合わせて書き換わります（時給制の月は計算し直し、月給制の月は空欄。月締め済みの月も含みます）。"]),
@@ -1506,7 +1544,7 @@ function PasswordChangeModal({currentUser,onDone,onCancel,isForced}){
   const [showPw,setShowPw]=useState(false);
   const [err,setErr]=useState(null);
   const [busy,setBusy]=useState(false);
-  const isBi=currentUser?.bilingual===true||BILINGUAL_IDS.includes(currentUser?.id);
+  const isBi=currentUser?.bilingual===true;
   const submit=async()=>{
     if(busy)return;
     if(p1.length<PASSWORD_MIN){setErr(L("パスワードは"+PASSWORD_MIN+"文字以上にしてください","At least "+PASSWORD_MIN+" characters",isBi));return;}
@@ -1538,7 +1576,7 @@ function PasswordChangeModal({currentUser,onDone,onCancel,isForced}){
       ),
       err&&e("p",{style:{color:"#dc2626",fontSize:12,fontWeight:700,marginBottom:10}},err),
       e("button",{className:"btn btn-primary",style:{width:"100%"},onClick:submit,disabled:busy},busy?L("設定中…","Saving…",isBi):L("この内容で設定する","Set Password",isBi)),
-      e("button",{onClick:onCancel,style:{width:"100%",marginTop:10,fontSize:12,color:"#94a3b8",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",fontFamily:"inherit"}},
+      e("button",{onClick:onCancel,style:{width:"100%",marginTop:10,fontSize:12,color:"#64748b",background:"none",border:"none",cursor:"pointer",textDecoration:"underline",fontFamily:"inherit"}},
         isForced?L("← TOPページに戻る","← Back to Top",isBi):L("← 戻る","← Back",isBi)
       )
     )
@@ -1599,7 +1637,7 @@ function LoginScreen({onLoggedIn}){
       e("div",{style:{width:400,maxWidth:"100%",boxSizing:"border-box"}},
         e("div",{className:"card"},
           e("h2",{style:{fontSize:18,fontWeight:700,color:"#1e3a5f",marginBottom:4,textAlign:"center"}},"ログイン"),
-          e("p",{style:{fontSize:12,color:"#94a3b8",marginBottom:20,textAlign:"center"}},"ログインIDとパスワードを入力してください"),
+          e("p",{style:{fontSize:12,color:"#64748b",marginBottom:20,textAlign:"center"}},"ログインIDとパスワードを入力してください"),
           e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700,display:"block",marginBottom:4}},"ログインID"),
           e("input",{type:"email",value:loginId,onChange:ev=>{setLoginId(ev.target.value);setErr(null);},onKeyDown:ev=>{if(ev.key==="Enter")doLogin();},placeholder:"example@tribe.jp",autoComplete:"username",className:"input-field",style:{marginBottom:14}}),
           e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700,display:"block",marginBottom:4}},"パスワード"),
@@ -1610,7 +1648,7 @@ function LoginScreen({onLoggedIn}){
           err&&e("p",{style:{color:"#dc2626",fontSize:12,fontWeight:700,marginBottom:12,textAlign:"center"}},err),
           e("button",{className:"btn btn-primary","data-testid":"login-btn",style:{width:"100%",padding:"12px"},onClick:doLogin,disabled:busy},
             busy?"確認中…":"ログイン"),
-          e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:14,textAlign:"center",lineHeight:1.6}},"パスワードを忘れた場合は管理者（オーナー）にリセットを依頼してください")
+          e("p",{style:{fontSize:11,color:"#64748b",marginTop:14,textAlign:"center",lineHeight:1.6}},"パスワードを忘れた場合は管理者（オーナー）にリセットを依頼してください")
         )
       )
     )
@@ -1664,7 +1702,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
 
   return e("div",null,
     isMgrClosed&&e("div",{style:{background:"#d1fae5",borderRadius:10,padding:"12px 16px",marginBottom:16}},
-      e("span",{style:{fontSize:14,fontWeight:700,color:"#065f46"}},"🔒 "+selectedMonth+"分は管理者により締め済みです"),
+      e("span",{style:{fontSize:14,fontWeight:700,color:"#065f46"}},"🔒 "+monthLabelJa(selectedMonth)+"分は管理者により締め済みです"),
       e("div",{style:{fontSize:11,color:"#059669",marginTop:2}},"入力・修正はできません。変更が必要な場合は管理者にご連絡ください。")
     ),
 
@@ -1689,7 +1727,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
               approver?e("span",{style:{color:"#666",marginLeft:3,whiteSpace:"nowrap"}}," "+shortName(approver)):null);
             return rows.map((row,j)=>{
               const sub=row.isSub;
-              const col=sub?"#64748b":undefined,dim=sub?"#94a3b8":undefined,fs=sub?10:undefined;
+              const col=sub?"#64748b":undefined,dim=sub?"#64748b":undefined,fs=sub?10:undefined;
               const cells=[];
               if(j===0)cells.push(e("td",{key:"d",rowSpan:span,style:{...cellSt(cols[0]),padding:"6px 5px",fontWeight:600}},dateLabelEl(r.date)));
               cells.push(
@@ -1704,9 +1742,9 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
               if(j===0)cells.push(
                 e("td",{key:"w",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",fontWeight:600}},mHHMM(r.workMinutes)),
                 e("td",{key:"n1",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px"}},mHHMM(r.normalMinutes)),
-                e("td",{key:"n2",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.otOnlyMinutes>0?"#d97706":"#94a3b8"}},mHHMM(r.otOnlyMinutes)),
-                e("td",{key:"n3",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.lnOnlyMinutes>0?"#7c3aed":"#94a3b8"}},mHHMM(r.lnOnlyMinutes)),
-                e("td",{key:"n4",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.lnOtMinutes>0?"#7c3aed":"#94a3b8"}},mHHMM(r.lnOtMinutes))
+                e("td",{key:"n2",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.otOnlyMinutes>0?"#d97706":"#64748b"}},mHHMM(r.otOnlyMinutes)),
+                e("td",{key:"n3",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.lnOnlyMinutes>0?"#7c3aed":"#64748b"}},mHHMM(r.lnOnlyMinutes)),
+                e("td",{key:"n4",rowSpan:span,style:{...cellSt({nowrap:true}),padding:"6px 5px",color:r.lnOtMinutes>0?"#7c3aed":"#64748b"}},mHHMM(r.lnOtMinutes))
               );
               if(perRowStatus)cells.push(statusCell(row.status,row.approver,{key:"st"}));
               else if(j===0)cells.push(statusCell(row.status,row.approver,{key:"st",rowSpan:span}));
@@ -1721,7 +1759,7 @@ function MonthlyTable({summary,currentUser,selectedMonth,isMgrClosed}){
              e("div",{style:{display:"flex",flexWrap:"wrap",gap:"8px 32px",alignItems:"flex-start"}},
              e("div",{className:"sum-lines"},
 
-              e("div",{style:{fontWeight:700,color:"#94a3b8",fontSize:10.5,marginBottom:2}},APPROVED_NOTE),
+              e("div",{style:{fontWeight:700,color:"#64748b",fontSize:10.5,marginBottom:2}},APPROVED_NOTE),
               sumLine(T_LABEL.days,(workDays||0)+"日",{weight:700}),
               sumLine(T_LABEL.work,mHHMM(totalWork||0),{weight:700}),
               sumLine(T_LABEL.normal,mHHMM(totalNormalMinutes||0)+(showPay?"　¥"+(totalNormalPay||0).toLocaleString():"")),
@@ -1787,9 +1825,9 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
   const cols=showTravel?[
 
     {k:"date",label:"日付",w:6.5,cls:"c-nowrap"},
-    {k:"store",label:"店舗",w:6,cls:"c-wrap"},
-    {k:"in",label:"出勤",w:5,cls:"c-nowrap"},
-    {k:"out",label:"退勤",w:5,cls:"c-nowrap"},
+    {k:"store",label:"店舗",w:6.8,cls:"c-wrap"},
+    {k:"in",label:"出勤",w:4.6,cls:"c-nowrap"},
+    {k:"out",label:"退勤",w:4.6,cls:"c-nowrap"},
     {k:"brk",label:"休憩",w:8.5,cls:"c-wrap"},
     {k:"drv",label:"運転",w:8.5,cls:"c-wrap"},
     {k:"trv",label:"移動",w:8.5,cls:"c-wrap"},
@@ -1819,15 +1857,26 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
   const extraRows=days.reduce((n,r)=>n+expandDayRows(r).rows.length-1,0);
 
   const shExtra=(isAdmin&&shataku&&shataku.length)?4*shataku.length:0;
-  const dense=lastDay+extraRows+shExtra>PRINT_DENSE_ROWS;
-  const multi=lastDay+extraRows+shExtra>PRINT_MULTI_ROWS;
+
+  const noteCap=showTravel?3:7;
+  const allRows=days.flatMap(r=>expandDayRows(r).rows.map((row,j)=>({date:r.date,row,j})));
+  const linesOf=(x,inlineNote)=>{const n=a=>(x.row.isSub?0:(a||[]).filter(t=>t.start&&t.end).length);
+    return Math.max(1,n(x.row.breaks),showTravel?n(x.row.driveTimes):0,showTravel?n(x.row.travelTimes):0,inlineNote?printLines(x.row.note,noteCap):1);};
+  const heightOf=inlineNote=>lastDay+extraRows+shExtra+PRINT_SUB_LINE*allRows.reduce((n,x)=>n+linesOf(x,inlineNote)-1,0);
+  const noteBelow=heightOf(true)>PRINT_DENSE_ROWS&&allRows.some(x=>printLines(x.row.note,noteCap)>2);
+  const isLongNote=t=>noteBelow&&printLines(t,noteCap)>1;
+  const belowNotes=noteBelow?allRows.filter(x=>isLongNote(x.row.note)):[];
+  const belowText=x=>{const [,mo,d]=x.date.split("-").map(Number);return mo+"/"+d+"("+DOW[new Date(x.date+"T00:00:00").getDay()]+")"+(x.row.isSub?" "+(STORE_ABBR[x.row.store]||x.row.store):"");};
+  const height=heightOf(!noteBelow);
+  const dense=height>PRINT_DENSE_ROWS||noteBelow;
+  const multi=height>PRINT_MULTI_ROWS;
 
   return e("div",{className:"print-only",style:{display:"none",padding:0}},
     e("h2",{style:{fontSize:14,marginBottom:4}},"勤怠集計表"+(isAdmin?" （給与含む）":"")),
 
     e("p",{style:{fontSize:15,fontWeight:700,marginBottom:6}},
       "氏名: "+emp.name+" ／ 部署: "+emp.department+wageLabel+
-      " ／ 対象月: "+selectedMonth
+      " ／ 対象月: "+monthLabelJa(selectedMonth)
     ),
 
     isMonthly&&isAdmin&&e("p",{style:{fontSize:10,marginBottom:8,color:"#666"}},
@@ -1859,7 +1908,7 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
             e("td",{key:"o",className:"c-nowrap"+sc},row.clockOut||"—"),
             e("td",{key:"b",className:"c-wrap"+sc},(sub||!r)?"—":rangeEl(row.breaks,row.breakMinutes?row.breakMinutes+"分":"—")),
             ...(showTravel?[e("td",{key:"dv",className:"c-wrap"+sc},(sub||!r)?"—":rangeEl(row.driveTimes)),e("td",{key:"tv",className:"c-wrap"+sc},(sub||!r)?"—":rangeEl(row.travelTimes))]:[]),
-            e("td",{key:"n",className:"c-wrap"+sc},row.note||"—")
+            e("td",{key:"n",className:"c-wrap"+sc},isLongNote(row.note)?"※":(row.note||"—"))
           );
           if(j===0)cells.push(
             e("td",{key:"w",className:"c-nowrap",rowSpan:span},r?mHHMM(r.workMinutes):"—"),
@@ -1899,6 +1948,10 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
       )
     ),
 
+    belowNotes.length>0&&e("div",{className:"print-notes","data-testid":"print-notes"},
+      e("b",null,"備考（表の※）　"),
+      ...belowNotes.map((x,i)=>e("span",{key:i},e("b",null,belowText(x)),"："+x.row.note+(i<belowNotes.length-1?"　／　":"")))),
+
     isAdmin&&shataku&&shataku.length>0&&e("div",{className:"print-shataku","data-testid":"print-shataku"},
       shataku.map((x,i)=>e("div",{key:i,style:{marginTop:i?4:0}},
         e("div",{style:{fontWeight:700,fontSize:"1.05em",marginBottom:2}},"社宅費（"+y+"年"+m+"月分）　",
@@ -1910,7 +1963,7 @@ function PrintSummary({summary,selectedMonth,isAdmin,shataku}){
   );
 }
 
-function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded}){
+function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded,hasBackTab=false}){
 
   const managedStores=currentUser.role==="superadmin"
     ?[...new Set([...ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s)),...(currentUser.managedStores||[])])]
@@ -2150,7 +2203,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
       showToast(failMsg("月締めができませんでした。パスワードが正しいか、通信環境を確認してもう一度お試しください。"),"warning");
       return;
     }
-    showToast(approvalMonth+"分を月締めしました");
+    showToast(monthLabelJa(approvalMonth)+"分を月締めしました");
   };
 
   const storeMembers=store=>{
@@ -2159,6 +2212,13 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     return m;
   };
 
+  useEffect(()=>{
+    if(!hasBackTab||approvalMonth<BACK_CONFIRM_FROM)return;
+    if(tabCacheFresh(tabCacheOf(currentUser.id,"back").get(approvalMonth)))return;
+    let alive=true;
+    tabFetch(currentUser.id,"back",approvalMonth).then(()=>{if(alive)bumpRerender();}).catch(()=>{});
+    return()=>{alive=false;};
+  },[approvalMonth,hasBackTab]);
   const backInfo=(()=>{const c=tabCache.uid===currentUser.id?tabCache.back.get(approvalMonth):null;return c&&c.r&&c.r.success!==false&&c.r.month===approvalMonth?c.r:null;})();
   const backUnconfirmed=store=>!!backInfo&&!!backInfo.confirmFrom&&approvalMonth>=backInfo.confirmFrom&&(backInfo.stores||[]).includes(store)
     &&((backInfo.staff||{})[store]||[]).some(p=>p.editable)&&!(backInfo.confirmed||{})[store];
@@ -2183,7 +2243,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     setStoreBusy(null);setStoreConfirm(null);
     bumpRerender();
     if(!ok){showToast(failMsg("月締めができませんでした。通信環境を確認してもう一度お試しください。"),"warning");return;}
-    showToast(store+"の"+approvalMonth+"分を月締めしました");
+    showToast(store+"の"+monthLabelJa(approvalMonth)+"分を月締めしました");
   };
   const doStoreUnclose=async(store,passHash)=>{
     const st=storeState(store);
@@ -2209,7 +2269,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
     if(!canClose)return null;
     if(storeConfirm===store){
       return e("div",{style:{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",background:"#fff3cd",padding:"4px 10px",borderRadius:8}},
-        e("span",{style:{fontSize:11.5,fontWeight:700,color:"#1e3a5f"}},store+"の"+approvalMonth+"分（"+st.members.length+"名）を月締めしますか？"),
+        e("span",{style:{fontSize:11.5,fontWeight:700,color:"#1e3a5f"}},store+"の"+monthLabelJa(approvalMonth)+"分（"+st.members.length+"名）を月締めしますか？"),
         e("button",{className:"btn btn-success",style:{fontSize:11,padding:"3px 10px"},disabled:busy,
           onClick:()=>{ if(isOwner)setShowOwnerPwModal({kind:"closeStore",store}); else doStoreClose(store,null); }},busy?"送信中…":"はい・月締めする"),
         e("button",{className:"btn btn-outline",style:{fontSize:11,padding:"3px 10px"},disabled:busy,onClick:()=>setStoreConfirm(null)},"キャンセル")
@@ -2273,14 +2333,14 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
 
     mgrClosed
       ?e("div",{style:{background:"#d1fae5",borderRadius:10,padding:"12px 16px",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}},
-        e("span",{style:{fontSize:14,fontWeight:700,color:"#065f46"}},"🔒 "+approvalMonth+"分 月締め済み"),
+        e("span",{style:{fontSize:14,fontWeight:700,color:"#065f46"}},"🔒 "+monthLabelJa(approvalMonth)+"分 月締め済み"),
         isOwner
           ?e("button",{className:"btn btn-outline",style:{fontSize:11,padding:"4px 12px"},disabled:unclosing,onClick:()=>setShowOwnerPwModal("unclose")},unclosing?"解除中…":"全員分の月締めを解除")
           :e("span",{style:{fontSize:11,color:"#065f46",fontWeight:600}},"解除はオーナーのみ行えます")
       )
       :showCloseConfirm
         ?e("div",{style:{background:"#fff3cd",borderRadius:10,padding:"12px 16px",marginBottom:16,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}},
-          e("span",{style:{fontSize:13,fontWeight:700,color:"#1e3a5f"}},approvalMonth+"分を月締めしますか？従業員は入力・修正できなくなります。"),
+          e("span",{style:{fontSize:13,fontWeight:700,color:"#1e3a5f"}},monthLabelJa(approvalMonth)+"分を月締めしますか？従業員は入力・修正できなくなります。"),
           e("button",{className:"btn btn-success",style:{fontSize:12,padding:"6px 16px"},disabled:closing,onClick:()=>setShowOwnerPwModal("close")},closing?"送信中…":"はい・月締めする"),
           e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"6px 16px"},disabled:closing,onClick:()=>setShowCloseConfirm(false)},"キャンセル")
         )
@@ -2288,17 +2348,17 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
           partiallyClosed
 
             ?e("span",{style:{fontSize:12,color:"#64748b"}},
-              approvalMonth+"分：締め済み"+(targetStaff.length-notClosedStaff.length)+"名／未締め"+notClosedStaff.length+"名（店舗名の右のボタンで店舗ごとに締められます）")
+              monthLabelJa(approvalMonth)+"分：締め済み"+(targetStaff.length-notClosedStaff.length)+"名／未締め"+notClosedStaff.length+"名（店舗名の右のボタンで店舗ごとに締められます）")
             :e("span",{style:{fontSize:12,color:"#64748b"}},isOwner?"月末に承認が完了したら、店舗ごと（店舗名の右のボタン）または全員一括で月締めしてください":"月末に承認が完了したら、店舗名の右のボタンで担当店舗を月締めしてください（解除はオーナーのみ）"),
           e("div",{style:{display:"flex",gap:8,flexWrap:"wrap"}},
-            isOwner&&e("button",{className:"btn btn-primary",style:{fontSize:13},onClick:()=>setShowCloseConfirm(true)},"🔒 "+approvalMonth+"分を全員一括で月締め"),
+            isOwner&&e("button",{className:"btn btn-primary",style:{fontSize:13},onClick:()=>setShowCloseConfirm(true)},"🔒 "+monthLabelJa(approvalMonth)+"分を全員一括で月締め"),
             isOwner&&partiallyClosed&&e("button",{className:"btn btn-outline",style:{fontSize:12},disabled:unclosing,onClick:()=>setShowOwnerPwModal("unclose")},unclosing?"解除中…":"全員分の月締めを解除")
           )
         ),
 
     e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,flexWrap:"wrap",gap:10}},
       e("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}},
-        e("input",{type:"month",value:approvalMonth,onChange:ev=>{setApprovalMonth(ev.target.value);setSelEmpId(null);},className:"input-field",style:{width:"auto",fontSize:14,fontWeight:700,padding:"6px 12px",color:"#1e3a5f",border:"2px solid #1e3a5f",borderRadius:10}}),
+        e(MonthPicker,{value:approvalMonth,onChange:m=>{setApprovalMonth(m);setSelEmpId(null);}}),
         e("span",{style:{fontSize:13,color:"#64748b"}},currentUser.role==="superadmin"?"担当店舗: "+OWNER_STORES_LABEL:"担当店舗: "+managedStores.join("・")),
         e("span",{style:{fontSize:12,background:"#fff3cd",color:"#856404",padding:"2px 10px",borderRadius:20,fontWeight:700}},"承認待ち: "+allPending.length+"件")
       )
@@ -2335,7 +2395,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
         e("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:6}},
           e("div",{style:{fontSize:11.5,fontWeight:700,color:"#7c3aed",background:"#f5f3ff",borderRadius:6,padding:"4px 10px",display:"inline-block"}},
             store+"で働いた他店舗の従業員（"+list.length+"名）"),
-          e("span",{style:{fontSize:11,color:"#94a3b8"}},"この店舗の行だけ承認できます。月締めは所属店舗で行います")
+          e("span",{style:{fontSize:11,color:"#64748b"}},"この店舗の行だけ承認できます。月締めは所属店舗で行います")
         ),
         e("div",{style:{display:"flex",gap:8,flexWrap:"wrap"}},
           list.map(emp=>{
@@ -2345,7 +2405,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
               onClick:()=>setSelEmpId(selEmpId===emp.id?null:emp.id),
               style:{padding:"8px 14px",borderRadius:10,border:`2px solid ${selEmpId===emp.id?"#1e3a5f":"#e2e8f0"}`,background:selEmpId===emp.id?"#1e3a5f":"white",color:selEmpId===emp.id?"white":"#1e3a5f",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:13,display:"flex",alignItems:"center",gap:6}},
               emp.name,
-              e("span",{style:{fontSize:10,color:selEmpId===emp.id?"rgba(255,255,255,.7)":"#94a3b8"}},emp.store),
+              e("span",{style:{fontSize:10,color:selEmpId===emp.id?"rgba(255,255,255,.8)":"#64748b"}},emp.store),
               pendingCount>0&&e("span",{style:{fontSize:10,background:"#fff3cd",color:"#856404",padding:"1px 5px",borderRadius:8}},pendingCount+"件"),
               rejectedCount>0&&e("span",{style:{fontSize:10,background:"#fee2e2",color:"#991b1b",padding:"1px 5px",borderRadius:8}},"差戻し"+rejectedCount)
             );
@@ -2356,7 +2416,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
 
     selEmp&&e("div",null,
       e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:8,flexWrap:"wrap"}},
-        e("div",{style:{fontWeight:700,fontSize:14,color:"#1e3a5f"}},selEmp.name+" の"+approvalMonth+"の勤怠"),
+        e("div",{style:{fontWeight:700,fontSize:14,color:"#1e3a5f"}},selEmp.name+" の"+monthLabelJa(approvalMonth)+"の勤怠"),
         approvableDays().length>0&&!empClosed(selEmp.id)&&e("button",{className:"btn btn-success",style:{fontSize:12,padding:"6px 16px"},onClick:approveAll},"✓ 承認待ちを一括承認"),
         !targetStaff.some(x=>x.id===selEmp.id)&&e("span",{style:{fontSize:11,color:"#7c3aed",fontWeight:600}},"所属："+selEmp.store+"。担当店舗の行だけ承認できます")
       ),
@@ -2364,7 +2424,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
       e("div",{className:"sticky-scroll","data-testid":"approval-scroll",style:{overflow:"auto",maxHeight:"75vh"}},
       e("table",{className:"table",style:{fontSize:13}},
 
-        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["運転","移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h,style:{position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},h)))),
+        e("thead",null,e("tr",null,["日付","操作","店舗","出勤","退勤","休憩",...(showTravel?["運転","移動"]:[]),"備考",T_LABEL.work,"状態"].map(h=>e("th",{key:h,style:{whiteSpace:"nowrap",position:"sticky",top:0,zIndex:3,background:"#f8fafc",boxShadow:"inset 0 -2px 0 #e2e8f0"}},h)))),
         e("tbody",null,...selRecs.flatMap((r,i)=>{
           const calc=calcRecord({...r,hourlyWage:r.hourlyWage!=null?r.hourlyWage:(selEmp.hourlyWage??1000)});
           const dayStatus=effStatus(r);
@@ -2392,25 +2452,25 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
                 :e("div",{style:{display:"flex",gap:6}},
                   segHasData&&can&&!closed&&e("button",{className:"btn btn-success",style:{fontSize:11,padding:"4px 10px"},onClick:()=>approve(r.empId,r.date,idx)},"承認"),
                   can&&!closed&&e("button",{className:"btn btn-danger",style:{fontSize:11,padding:"4px 10px"},onClick:()=>askReject(r.empId,r.date,idx)},"差戻し"),
-                  !can&&sg.status&&e("span",{style:{fontSize:11,color:"#94a3b8"}},(STORE_ABBR[sg.store]||sg.store)+"の店長が承認"),
+                  !can&&sg.status&&e("span",{style:{fontSize:11,color:"#64748b"}},(STORE_ABBR[sg.store]||sg.store)+"の店長が承認"),
                   delBtn);
             const cells=[];
             if(idx===0)cells.push(e("td",{key:"d",rowSpan:span,style:{fontWeight:600,whiteSpace:"nowrap"}},dateLabelEl(r.date)));
             cells.push(
               e("td",{key:"op",style:{whiteSpace:"nowrap"}},ops),
               e("td",{key:"s",style:{fontSize:11,color:"#475569"}},segHasData?(sg.store||"—"):"—"),
-              e("td",{key:"i"},sg.clockIn||"—"),
-              e("td",{key:"o"},sg.clockOut||"—"),
+              e("td",{key:"i",style:{whiteSpace:"nowrap"}},sg.clockIn||"—"),
+              e("td",{key:"o",style:{whiteSpace:"nowrap"}},sg.clockOut||"—"),
               e("td",{key:"b",style:{fontSize:11,color:"#64748b"}},rangeText(sg.breaks)),
               showTravel&&e("td",{key:"dv",style:{fontSize:11,color:"#15803d"}},rangeText(sg.driveTimes)),
               showTravel&&e("td",{key:"t",style:{fontSize:11,color:"#0369a1"}},rangeText(sg.travelTimes)),
               e("td",{key:"n",style:{fontSize:11,color:"#64748b",maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},sg.note||"—")
             );
-            if(idx===0)cells.push(e("td",{key:"w",rowSpan:span},hasData?mHHMM(calc.workMinutes):"—"));
+            if(idx===0)cells.push(e("td",{key:"w",rowSpan:span,style:{whiteSpace:"nowrap"}},hasData?mHHMM(calc.workMinutes):"—"));
             cells.push(
-              e("td",{key:"st"},sg.status
+              e("td",{key:"st",style:{whiteSpace:"nowrap"}},sg.status
                 ?e("span",{className:`status-badge ${S_CLASS[sg.status]}`},S_LABEL[sg.status])
-                :e("span",{style:{fontSize:11,color:"#94a3b8"}},"データなし"))
+                :e("span",{style:{fontSize:11,color:"#64748b"}},"データなし"))
             );
             return e("tr",{key:i+"_"+idx,"data-date":r.date,style:{background:rowBg}},...cells);
           }).concat(segs.length>1&&hasData?[e("tr",{key:i+"_band","data-date":r.date,style:{background:rowBg}},
@@ -2419,7 +2479,7 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
       )
       )
     ),
-    !selEmp&&e("p",{style:{textAlign:"center",color:"#94a3b8",padding:"32px"}},"上の従業員名を選択すると、その月の勤怠が表示されます")
+    !selEmp&&e("p",{style:{textAlign:"center",color:"#64748b",padding:"32px"}},"上の従業員名を選択すると、その月の勤怠が表示されます")
   );
 }
 
@@ -2460,7 +2520,7 @@ function ShiftBand({date,segs,isBi,testid}){
         return e("div",{key:i,"data-testid":"shift-band-block",title:x.seg.store,style:{position:"absolute",top:4,bottom:4,left:pc(Math.max(S,x.a)),width:((Math.min(E,x.b)-Math.max(S,x.a))/Ln*100)+"%",
           background:c.bg,border:"1px solid "+c.bd,color:c.fg,borderRadius:4,fontSize:11,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",whiteSpace:"nowrap"}},
           STORE_ABBR[x.seg.store]||x.seg.store);})),
-    e("div",{style:{position:"relative",height:15,fontSize:10,color:"#94a3b8"}},
+    e("div",{style:{position:"relative",height:15,fontSize:10,color:"#64748b"}},
       ...ticks.map(m=>e("span",{key:m,style:{position:"absolute",left:pc(m),transform:"translateX(-50%)"}},String((m/60)%24)))),
     e("div",{style:{fontSize:12,marginTop:4,lineHeight:1.8}},
       ...parts.map((x,i)=>{const c=BAND_COLORS[(x.ci>=0?x.ci:i)%BAND_COLORS.length];const next=Math.floor(x.a/1440)>0;
@@ -2492,9 +2552,9 @@ function SubStoreEditor({idx,seg,status,rejectReason,disabled,canRemove,isBi,all
       e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},label),
       !disabled&&e("button",{type:"button",onClick:()=>upd({[key]:[...(seg[key]||[]),{start:"",end:""}]}),style:{fontSize:11,padding:"2px 10px",borderRadius:20,border:"1.5px solid #1e3a5f",background:"white",color:"#1e3a5f",cursor:"pointer",fontWeight:700}},L("＋ 追加","＋ Add",isBi))),
     ...(seg[key]&&seg[key].length?seg[key]:[{start:"",end:""}]).map((b,i)=>e("div",{key:i,style:{display:"flex",gap:8,alignItems:"center",marginBottom:6}},
-      e("span",{style:{fontSize:11,color:"#94a3b8",width:16,textAlign:"right",flexShrink:0}},i+1),
+      e("span",{style:{fontSize:11,color:"#64748b",width:16,textAlign:"right",flexShrink:0}},i+1),
       e("input",{type:"time",value:b.start||"",onChange:ev=>setRange(key,i,"start",ev.target.value),className:"input-field",disabled,style:{flex:1}}),
-      e("span",{style:{color:"#94a3b8",fontSize:12}},"〜"),
+      e("span",{style:{color:"#64748b",fontSize:12}},"〜"),
       e("input",{type:"time",value:b.end||"",onChange:ev=>setRange(key,i,"end",ev.target.value),className:"input-field",disabled,style:{flex:1}}),
       !disabled&&(seg[key]||[]).length>1&&e("button",{type:"button",onClick:()=>upd({[key]:seg[key].filter((_,j)=>j!==i)}),style:{fontSize:12,width:24,height:24,borderRadius:"50%",border:"none",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontWeight:700}},"×")
     )));
@@ -2504,7 +2564,7 @@ function SubStoreEditor({idx,seg,status,rejectReason,disabled,canRemove,isBi,all
     e("div",{style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:8}},
       e("span",{style:{fontSize:13,fontWeight:700,color:"#1e3a5f"}},L("店舗"+num,"Store "+(idx+1),isBi)),
       status&&e("span",{className:`status-badge ${S_CLASS[status]}`},S_LABEL[status]),
-      status==="approved"&&e("span",{style:{fontSize:11,color:"#94a3b8",fontWeight:600}},L("🔒 承認済みのため変更できません","🔒 Locked (approved)",isBi)),
+      status==="approved"&&e("span",{style:{fontSize:11,color:"#64748b",fontWeight:600}},L("🔒 承認済みのため変更できません","🔒 Locked (approved)",isBi)),
       canRemove&&e("button",{type:"button",onClick:onRemove,style:{marginLeft:"auto",fontSize:11,padding:"3px 10px",borderRadius:20,border:"1.5px solid #dc2626",background:"white",color:"#dc2626",cursor:"pointer",fontWeight:700}},L("この店舗を削除","Remove",isBi))
     ),
     status==="rejected"&&rejectReason&&e("div",{style:{fontSize:12,color:"#991b1b",fontWeight:600,marginBottom:8}},L("差戻し理由：","Reason: ",isBi)+rejectReason),
@@ -2633,7 +2693,7 @@ function FavTimesBar({currentUser,isBi,form,selectedStore,editDate,empRecs,onApp
         e("button",{type:"button",className:"btn btn-outline",style:{fontSize:12,padding:"6px 14px"},disabled:busy,onClick:()=>setRegOpen(false)},L("やめる","Cancel",isBi)))
       :!editing&&favs.length<FAV_MAX&&e("div",{style:{marginTop:8}},
         e("button",{type:"button","data-testid":"fav-open",onClick:openReg,style:smallBtn},"★ "+L("今の入力を登録","Save current times",isBi))),
-    e("div",{style:{fontSize:11,color:"#94a3b8",marginTop:6}},
+    e("div",{style:{fontSize:11,color:"#64748b",marginTop:6}},
       L("押すと店舗①の出勤・退勤・休憩が入ります（提出はされません）。","Fills in clock in/out and breaks (not submitted).",isBi))
   );
 }
@@ -2648,10 +2708,10 @@ function ResetButton({date,onConfirm}){
   return e("button",{className:"btn btn-danger",style:{fontSize:13,padding:"7px 16px"},onClick:()=>setConfirming(true)},"リセット");
 }
 
-function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,backTabStores=[],shatakuShares=null,onShatakuChanged,appTabs=null,creativeInit=null}){
+function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,backTabStores=[],shatakuShares=null,onShatakuChanged,appTabs=null}){
   const isAdmin=currentUser.role==="admin"||currentUser.role==="superadmin";
   const canSeePay=currentUser.role==="admin"||currentUser.role==="superadmin";
-  const isBi=currentUser.bilingual===true||BILINGUAL_IDS.includes(currentUser.id);
+  const isBi=currentUser.bilingual===true;
   const [editDate,setEditDate]=useState(todayStr);
 
   const [todayNow,setTodayNow]=useState(()=>formatDate(new Date()));
@@ -2663,10 +2723,11 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   },[]);
   const [form,setForm]=useState({clockIn:"",clockOut:"",breaks:[{start:"",end:""}],driveTimes:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""});
 
-  const tabOn=k=>!Array.isArray(appTabs)||appTabs.includes(k);
+  const tabList=Array.isArray(appTabs)?appTabs:tabsOfUI(currentUser);
+  const tabOn=k=>tabList.includes(k);
   const readOnly=!!currentUser.readOnly;
   const showKintai=tabOn("kintai");
-  const [activeTab,setActiveTab]=useState(()=>!readOnly&&tabOn("kintai")?"today":tabOn("kintai")?"monthly":"approval");
+  const [activeTab,setActiveTab]=useState(()=>!readOnly&&tabOn("kintai")?"today":tabOn("kintai")?"monthly":tabOn("approval")?"approval":tabOn("creative")?"creative":"back");
 
   const [showPinChange,setShowPinChange]=useState(currentUser.passHash==null);
 
@@ -2952,16 +3013,18 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
   if(isAdmin&&tabOn("approval"))tabs.push([("approval"),LB("✅ 承認管理","Approval",isBi)]);
 
   const showBackTab=isAdmin&&backTabStores.length>0&&tabOn("back");
-  if(showBackTab)tabs.push([("back"),LB("🍶 お酒バック計算","Drink Back",isBi)]);
+  if(showBackTab)tabs.push([("back"),LB(brk("🍶 お酒バック","計算"),"Drink Back",isBi)]);
 
   const showShatakuTab=currentUser.role==="superadmin"&&tabOn("shataku");
   if(showShatakuTab)tabs.push([("shataku"),LB("🏠 社宅費","Company Housing",isBi)]);
 
-  const showCreativeTab=!readOnly&&Array.isArray(appTabs)&&appTabs.includes("creative");
-  if(showCreativeTab)tabs.push([("creative"),LB("💼 クリエイティブ報酬","Creative Pay",isBi)]);
+  const showCreativeTab=!readOnly&&tabOn("creative");
+  if(showCreativeTab)tabs.push([("creative"),LB(brk("💼 クリエイティブ","報酬"),"Creative Pay",isBi)]);
 
   const tabKeys=tabs.map(t=>t[0]).join(",");
   useEffect(()=>{ if(tabs.length&&!tabs.some(t=>t[0]===activeTab))setActiveTab(tabs[0][0]); },[tabKeys,activeTab]);
+
+  const onMine=showKintai&&(activeTab==="today"||activeTab==="monthly");
 
   return e("div",null,
     showPinChange&&e(PasswordChangeModal,{currentUser,isForced:currentUser.passHash==null,
@@ -2979,7 +3042,6 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
     e("div",{className:"emp-header no-print",style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16,flexWrap:"wrap",gap:8}},
       e("div",{className:"emp-header-left",style:{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",minWidth:0}},
-        e("button",{onClick:onBack,className:"no-print",style:{display:"flex",alignItems:"center",gap:6,padding:"7px 14px",border:"1.5px solid #d1d5db",borderRadius:8,background:"white",cursor:"pointer",fontSize:13,fontWeight:600,color:"#64748b",fontFamily:"inherit"}},"← "+L("ログアウト","Logout",isBi)),
         e("h2",{style:{fontSize:20,fontWeight:700,color:"#1e3a5f",whiteSpace:"nowrap"}},L("マイ勤怠","My Attendance",isBi)),
         e("div",{style:{fontWeight:700,fontSize:20,color:"#1e3a5f",overflowWrap:"anywhere"}},currentUser.name)
       ),
@@ -2989,8 +3051,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
       )
     ),
 
-    e("div",{style:{display:"flex",alignItems:"center",gap:16,marginBottom:16},className:"no-print"},
-      e("input",{type:"month",value:selectedMonth,onChange:ev=>setSelectedMonth(ev.target.value),className:"input-field",style:{width:"auto",fontSize:16,fontWeight:700,padding:"10px 16px",color:"#1e3a5f",border:"2px solid #1e3a5f",borderRadius:12}}),
+    onMine&&e("div",{style:{display:"flex",alignItems:"center",gap:16,marginBottom:16,flexWrap:"wrap"},className:"no-print","data-testid":"my-month"},
+      e(MonthPicker,{value:selectedMonth,onChange:setSelectedMonth,inputStyle:{fontSize:16}}),
       (currentUser.role==="admin"||currentUser.role==="superadmin")&&e("p",{style:{color:"#475569",fontSize:16,fontWeight:700}},
         currentUser.payType==="monthly"
           ?L("月給","Monthly",isBi)+" ¥"+(currentUser.monthlyWage||0).toLocaleString()
@@ -3000,16 +3062,16 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
 
     readOnly&&e("div",{"data-testid":"readonly-banner",className:"no-print",style:{background:"#f1f5f9",border:"1px solid #cbd5e1",color:"#334155",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:12}},
       "👁 退職後の閲覧期間です（見るだけ・入力はできません）。",currentUser.viewUntil?e("b",null,monthLabelJa(currentUser.viewUntil)+"まで"):null,"ログインできます。"),
-    showKintai&&e("div",{className:"stat-grid no-print",style:{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:12,marginBottom:8}},
+    onMine&&e("div",{className:"stat-grid no-print",style:{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:12,marginBottom:8}},
       ...[{label:L(T_LABEL.days,T_LABEL_EN.days,isBi),val:summary.workDays+"日"},
           {label:L(T_LABEL.work,T_LABEL_EN.work,isBi),val:mHHMM(summary.totalWork||0)},
           {label:L(T_LABEL.normal,T_LABEL_EN.normal,isBi),val:mHHMM(summary.totalNormalMinutes||0)},
           {label:L(T_LABEL.otOnly,T_LABEL_EN.otOnly,isBi),val:mHHMM(summary.totalOtOnlyMinutes||0)},
           {label:L(T_LABEL.lnOnly,T_LABEL_EN.lnOnly,isBi),val:mHHMM(summary.totalLnOnlyMinutes||0)},
           {label:L(T_LABEL.lnOt,T_LABEL_EN.lnOt,isBi),val:mHHMM(summary.totalLnOtMinutes||0)}]
-        .map(s=>e("div",{key:s.label,className:"stat-box"},e("div",{style:{fontSize:18,fontWeight:700,color:"#1e3a5f"}},s.val),e("div",{style:{fontSize:11,color:"#94a3b8",fontWeight:600,marginTop:4}},s.label)))
+        .map(s=>e("div",{key:s.label,className:"stat-box"},e("div",{style:{fontSize:18,fontWeight:700,color:"#1e3a5f"}},s.val),e("div",{style:{fontSize:11,color:"#64748b",fontWeight:600,marginTop:4}},s.label)))
     ),
-    showKintai&&e("p",{className:"no-print",style:{fontSize:11,color:"#94a3b8",marginBottom:12}},L(APPROVED_NOTE,"Approved data only",isBi)),
+    onMine&&e("p",{className:"no-print",style:{fontSize:11,color:"#64748b",marginBottom:12}},L(APPROVED_NOTE,"Approved data only",isBi)),
 
     showKintai&&!readOnly&&!monthClosed&&rejectedDates.length>0&&e("div",{style:{background:"#fee2e2",borderRadius:12,padding:"12px 16px",marginBottom:16,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"},className:"no-print"},
       e("span",{style:{fontSize:13,fontWeight:700,color:"#991b1b"}},"⚠ 差戻し中の日があります:"),
@@ -3018,11 +3080,11 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
     ),
 
     e("div",{className:"card no-print"},
-      e("div",{style:{display:"flex",borderBottom:"2px solid #f1f5f9",marginBottom:20,gap:4}},
+      e("div",{className:"emp-tabs"+(tabs.length>4?" many":tabs.length===4?" four":""),style:{borderBottom:"2px solid #f1f5f9",marginBottom:20}},
         ...tabs.map(([k,l])=>e("button",{key:k,className:`tab emp-tab ${activeTab===k?"active":""}`,onClick:()=>setActiveTab(k)},l))
       ),
 
-      activeTab==="today"&&e("div",null,
+      activeTab==="today"&&showKintai&&!readOnly&&e("div",null,
 
         e("div",{style:{marginBottom:14}},
           e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700,display:"block",marginBottom:4}},
@@ -3034,8 +3096,8 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
                   allStores.filter(s=>!INACTIVE_STORES.includes(s)).map(s=>e("option",{key:s,value:s},s))
                 ),
             e("span",{className:`status-badge ${S_CLASS[(savedSegs?segStatus(0):rec.status)||"draft"]}`},S_LABEL[(savedSegs?segStatus(0):rec.status)||"draft"]),
-            savedSegs&&savedSegs.length>1&&e("span",{style:{fontSize:11,color:"#94a3b8"}},L("（この日全体：","(Day: ",isBi)+S_LABEL[effStatus(rec)||"draft"]+L("）",")",isBi)),
-            storeLocked&&e("span",{style:{fontSize:11,color:"#94a3b8",fontWeight:600}},
+            savedSegs&&savedSegs.length>1&&e("span",{style:{fontSize:11,color:"#64748b"}},L("（この日全体：","(Day: ",isBi)+S_LABEL[effStatus(rec)||"draft"]+L("）",")",isBi)),
+            storeLocked&&e("span",{style:{fontSize:11,color:"#64748b",fontWeight:600}},
               L("🔒 承認済みのため変更できません","🔒 Locked (approved)",isBi))
           )
         ),
@@ -3075,9 +3137,9 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
             canEdit0&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,breaks:[...f.breaks,{start:"",end:""}]})),style:{fontSize:11,padding:"2px 10px",borderRadius:20,border:"1.5px solid #1e3a5f",background:"white",color:"#1e3a5f",cursor:"pointer",fontWeight:700}},L("＋ 追加","＋ Add",isBi))
           ),
           ...form.breaks.map((b,i)=>e("div",{key:i,style:{display:"flex",gap:8,alignItems:"center",marginBottom:6}},
-            e("span",{style:{fontSize:11,color:"#94a3b8",width:16,textAlign:"right",flexShrink:0}},i+1),
+            e("span",{style:{fontSize:11,color:"#64748b",width:16,textAlign:"right",flexShrink:0}},i+1),
             e("input",{type:"time",value:b.start,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast("出勤〜退勤の範囲内で入力してください","warning");return;}setForm(f=>{const bs=[...f.breaks];bs[i]={...bs[i],start:v};return{...f,breaks:bs};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
-            e("span",{style:{color:"#94a3b8",fontSize:12}},"〜"),
+            e("span",{style:{color:"#64748b",fontSize:12}},"〜"),
             e("input",{type:"time",value:b.end,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast("出勤〜退勤の範囲内で入力してください","warning");return;}setForm(f=>{const bs=[...f.breaks];bs[i]={...bs[i],end:v};return{...f,breaks:bs};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
             canEdit0&&form.breaks.length>1&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,breaks:f.breaks.filter((_,j)=>j!==i)})),style:{fontSize:12,width:24,height:24,borderRadius:"50%",border:"none",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontWeight:700}},"×")
           ))
@@ -3089,9 +3151,9 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
             canEdit0&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,driveTimes:[...f.driveTimes,{start:"",end:""}]})),style:{fontSize:11,padding:"2px 10px",borderRadius:20,border:"1.5px solid #1e3a5f",background:"white",color:"#1e3a5f",cursor:"pointer",fontWeight:700}},L("＋ 追加","＋ Add",isBi))
           ),
           ...(form.driveTimes||[{start:"",end:""}]).map((t,i)=>e("div",{key:i,style:{display:"flex",gap:8,alignItems:"center",marginBottom:6}},
-            e("span",{style:{fontSize:11,color:"#94a3b8",width:16,textAlign:"right",flexShrink:0}},i+1),
+            e("span",{style:{fontSize:11,color:"#64748b",width:16,textAlign:"right",flexShrink:0}},i+1),
             e("input",{type:"time",value:t.start,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.driveTimes];ts[i]={...ts[i],start:v};return{...f,driveTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
-            e("span",{style:{color:"#94a3b8",fontSize:12}},"〜"),
+            e("span",{style:{color:"#64748b",fontSize:12}},"〜"),
             e("input",{type:"time",value:t.end,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.driveTimes];ts[i]={...ts[i],end:v};return{...f,driveTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
             canEdit0&&(form.driveTimes||[]).length>1&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,driveTimes:f.driveTimes.filter((_,j)=>j!==i)})),style:{fontSize:12,width:24,height:24,borderRadius:"50%",border:"none",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontWeight:700}},"×")
           ))
@@ -3103,9 +3165,9 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
             canEdit0&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,travelTimes:[...f.travelTimes,{start:"",end:""}]})),style:{fontSize:11,padding:"2px 10px",borderRadius:20,border:"1.5px solid #1e3a5f",background:"white",color:"#1e3a5f",cursor:"pointer",fontWeight:700}},L("＋ 追加","＋ Add",isBi))
           ),
           ...(form.travelTimes||[{start:"",end:""}]).map((t,i)=>e("div",{key:i,style:{display:"flex",gap:8,alignItems:"center",marginBottom:6}},
-            e("span",{style:{fontSize:11,color:"#94a3b8",width:16,textAlign:"right",flexShrink:0}},i+1),
+            e("span",{style:{fontSize:11,color:"#64748b",width:16,textAlign:"right",flexShrink:0}},i+1),
             e("input",{type:"time",value:t.start,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.travelTimes];ts[i]={...ts[i],start:v};return{...f,travelTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
-            e("span",{style:{color:"#94a3b8",fontSize:12}},"〜"),
+            e("span",{style:{color:"#64748b",fontSize:12}},"〜"),
             e("input",{type:"time",value:t.end,onChange:ev=>{const v=ev.target.value;if(v&&!isWithinShift(v)){showToast(L("出勤〜退勤の範囲内で入力してください","Enter within clock in–out range",isBi),"warning");return;}setForm(f=>{const ts=[...f.travelTimes];ts[i]={...ts[i],end:v};return{...f,travelTimes:ts};});},className:"input-field",disabled:!canEdit0,style:{flex:1}}),
             canEdit0&&(form.travelTimes||[]).length>1&&e("button",{type:"button",onClick:()=>setForm(f=>({...f,travelTimes:f.travelTimes.filter((_,j)=>j!==i)})),style:{fontSize:12,width:24,height:24,borderRadius:"50%",border:"none",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontWeight:700}},"×")
           ))
@@ -3125,7 +3187,7 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
           e("button",{type:"button",className:"btn btn-outline",style:{fontSize:13,padding:"7px 16px"},
             onClick:()=>setExtra(ex=>[...ex,{store:"",clockIn:"",clockOut:"",breaks:[{start:"",end:""}],driveTimes:[{start:"",end:""}],travelTimes:[{start:"",end:""}],note:""}])},
             "＋ "+L("同じ日に別の店舗でも働いた（店舗を追加）","Add another store for this day",isBi)),
-          e("div",{style:{fontSize:11,color:"#94a3b8",marginTop:4}},L("店舗ごとに出勤・退勤・休憩を入れます。店舗の間の空き時間は自動で除かれます（休憩に入れる必要はありません）。承認はその店舗の店長が行います。","Enter clock in/out and breaks per store. Gaps between stores are excluded automatically; each store's manager approves their part.",isBi))
+          e("div",{style:{fontSize:11,color:"#64748b",marginTop:4}},L("店舗ごとに出勤・退勤・休憩を入れます。店舗の間の空き時間は自動で除かれます（休憩に入れる必要はありません）。承認はその店舗の店長が行います。","Enter clock in/out and breaks per store. Gaps between stores are excluded automatically; each store's manager approves their part.",isBi))
         ),
 
         extra.length>0&&!spanBad&&e(ShiftBand,{date:editDate,segs:formSegs(),isBi,testid:"shift-band"}),
@@ -3194,11 +3256,11 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
               {label:L(T_LABEL.otOnly,T_LABEL_EN.otOnly,isBi),val:mHHMM(calc.otOnlyMinutes||0),color:calc.otOnlyMinutes>0?"#d97706":undefined},
               {label:L(T_LABEL.lnOnly,T_LABEL_EN.lnOnly,isBi),val:mHHMM(calc.lnOnlyMinutes||0),color:calc.lnOnlyMinutes>0?"#7c3aed":undefined},
               {label:L(T_LABEL.lnOt,T_LABEL_EN.lnOt,isBi),val:mHHMM(calc.lnOtMinutes||0),color:calc.lnOtMinutes>0?"#7c3aed":undefined}]
-            .map(s=>e("div",{key:s.label,style:{textAlign:"center"}},e("div",{style:{fontSize:16,fontWeight:700,color:s.color||"#1e3a5f"}},s.val),e("div",{style:{fontSize:11,color:"#94a3b8",marginTop:2}},s.label)))
+            .map(s=>e("div",{key:s.label,style:{textAlign:"center"}},e("div",{style:{fontSize:16,fontWeight:700,color:s.color||"#1e3a5f"}},s.val),e("div",{style:{fontSize:11,color:"#64748b",marginTop:2}},s.label)))
         ),
 
         monthClosed&&e("div",{style:{background:"#d1fae5",borderRadius:8,padding:"10px 14px",marginBottom:12,fontSize:12,color:"#065f46",fontWeight:600}},
-          "🔒 "+monthOfEdit+"分は管理者により締め済みです。変更が必要な場合は管理者にご連絡ください。"
+          "🔒 "+monthLabelJa(monthOfEdit)+"分は管理者により締め済みです。変更が必要な場合は管理者にご連絡ください。"
         ),
         !monthClosed&&rec.status==="approved"&&e("div",null,
           e("p",{style:{color:"#059669",fontSize:13,fontWeight:600,marginBottom:4}},L("✓ 承認済みです。","✓ Approved.",isBi)),
@@ -3242,35 +3304,36 @@ function EmployeeView({currentUser,setCurrentUser,onBack,records,setRecords,getR
         )
       ),
 
-      activeTab==="monthly"&&e(MonthlyTable,{summary,currentUser,selectedMonth,isMgrClosed:isAdminClosed(currentUser.id,selectedMonth)}),
+      activeTab==="monthly"&&showKintai&&e(MonthlyTable,{summary,currentUser,selectedMonth,isMgrClosed:isAdminClosed(currentUser.id,selectedMonth)}),
 
-      activeTab==="approval"&&isAdmin&&e(ApprovalTab,{currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded}),
+      activeTab==="approval"&&isAdmin&&tabOn("approval")&&e(ApprovalTab,{currentUser,employees,admins,records,setRecords,saveRecord,saveRecords,selectedMonth,showToast,ensureMonthLoaded,hasBackTab:showBackTab}),
 
       activeTab==="back"&&showBackTab&&e(BackTab,{currentUser,selectedMonth,showToast}),
 
       activeTab==="shataku"&&showShatakuTab&&e(ShatakuTab,{uid:currentUser.id,selectedMonth,showToast,onChanged:onShatakuChanged}),
 
-      activeTab==="creative"&&showCreativeTab&&e(CreativeTab,{currentUser,selectedMonth,showToast,init:creativeInit})
+      activeTab==="creative"&&showCreativeTab&&e(CreativeTab,{currentUser,selectedMonth,showToast})
     ),
-    e("div",{style:{marginTop:16},className:"no-print"},e("button",{className:"btn btn-outline",onClick:()=>window.print()},L("🖨 月次一覧を印刷","🖨 Print Monthly",isBi))),
-    e(PrintSummary,{summary,selectedMonth,isAdmin:canSeePay,shataku:showShatakuTab&&shatakuShares?shatakuShares[currentUser.id]:null})
+    onMine&&e("div",{style:{marginTop:16},className:"no-print"},e("button",{className:"btn btn-outline",onClick:()=>window.print()},L("🖨 月次一覧を印刷","🖨 Print Monthly",isBi))),
+    showKintai&&e(PrintSummary,{summary,selectedMonth,isAdmin:canSeePay,shataku:showShatakuTab&&shatakuShares?shatakuShares[currentUser.id]:null})
   );
 }
 
 const TAB_FRESH_MS=10000;
-const tabCache={uid:null,back:new Map(),sh:new Map(),ver:{back:0,sh:0}};
+const tabCache={uid:null,back:new Map(),sh:new Map(),cr:new Map(),ver:{back:0,sh:0,cr:0}};
 function tabCacheOf(uid,kind){
-  if(tabCache.uid!==uid){tabCache.uid=uid;tabCache.back=new Map();tabCache.sh=new Map();}
+  if(tabCache.uid!==uid){tabCache.uid=uid;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();}
   return tabCache[kind];
 }
-function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.ver.back++;tabCache.ver.sh++;}
-function tabCacheStale(){[tabCache.back,tabCache.sh].forEach(m=>m.forEach(c=>{c.at=0;}));}
+function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.ver.back++;tabCache.ver.sh++;tabCache.ver.cr++;}
+function tabCacheStale(){[tabCache.back,tabCache.sh,tabCache.cr].forEach(m=>m.forEach(c=>{c.at=0;}));}
 const tabCacheFresh=c=>!!c&&(Date.now()-c.at)<TAB_FRESH_MS;
 
 const tabSame=(a,b)=>{const t=x=>JSON.stringify({...x,ms:0});return t(a)===t(b);};
 
-const tabFlushing={back:null,sh:null};
+const tabFlushing={back:null,sh:null,cr:null};
 
+const TAB_GET={back:"getBacks",sh:"getShataku",cr:"getCreative"};
 const tabInflight={};
 function tabFetch(uid,kind,month,fresh){
   const key=uid+"|"+kind+"|"+month;
@@ -3279,7 +3342,7 @@ function tabFetch(uid,kind,month,fresh){
   const t0=Date.now(),ver0=tabCache.ver[kind];
   const p=(async()=>{
     try{
-      const r=await gasGet(kind==="back"?"getBacks":"getShataku",{month});
+      const r=await gasGet(TAB_GET[kind],{month});
       if(r&&r.success!==false&&tabCache.uid===uid){
 
         const cache=tabCache[kind];
@@ -3325,7 +3388,24 @@ function shCachePatch(uid,month,hid,p){
 
 function shCacheReset(uid){tabCache.ver.sh++;if(tabCache.uid===uid)tabCache.sh=new Map();}
 
+function crCachePatch(uid,month,items){
+  tabCache.ver.cr++;
+  if(tabCache.uid!==uid)return;
+  const c=tabCache.cr.get(month);
+  if(!c)return;
+  const amounts={...(c.r.amounts||{})};
+  items.forEach(it=>{const cur={pay:0,train:0,...(amounts[String(it.id)]||{})};it.f.forEach(f=>{cur[f]=it[f];});if(cur.pay||cur.train)amounts[String(it.id)]=cur;else delete amounts[String(it.id)];});
+  tabCache.cr.set(month,{...c,r:{...c.r,amounts}});
+}
+
+function crCacheReset(uid){tabCache.ver.cr++;if(tabCache.uid===uid)tabCache.cr=new Map();}
+
+const BAD_LEFT_MSG="赤い枠の欄があります。金額として読めないため、保存されていません。\n正しい数字に直すか、空にしてから確定してください。";
+const NOT_SAVED_MSG="まだ保存できていない金額があるため、確定しませんでした。保存できたことを確かめてから、もう一度「確定」を押してください。";
+const DISCARD_MSG="保存していない変更があります。保存せずに閉じますか？";
+
 const BACK_MAX_YEN=999999;
+const BACK_CONFIRM_FROM="2026-12";
 const BACK_SAVE_DELAY_MS=800;
 const backReward=total=>Math.ceil((Number(total)||0)/10);
 
@@ -3394,6 +3474,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
   };
 
   const flushRun=async()=>{
+    let ok=true;
     saving.current=true;
     try{
       while(pending.current.size>0){
@@ -3402,7 +3483,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
         if(mounted.current)setStatus("saving");
         const items=batch.map(([,p])=>({empId:p.empId,day:p.day,amount:p.amount}));
         const r=await gasPost("saveBacks",{month:first.month,store:first.store,items});
-        if(r&&r.cancelled){pending.current.clear();return;}
+        if(r&&r.cancelled){pending.current.clear();return false;}
         if(r&&r.success!==false){
           backCachePatch(uid,first.month,first.store,items);
 
@@ -3410,6 +3491,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
           continue;
         }
         if(r&&r.refused){
+          ok=false;
 
           batch.forEach(([k])=>{pending.current.delete(k);edits.current.delete(k);});
           tabCacheOf(uid,"back").delete(first.month);
@@ -3423,16 +3505,17 @@ function BackTab({currentUser,selectedMonth,showToast}){
           pending.current.clear();
           showToast("お酒バックの金額を保存できませんでした。お酒バック計算のタブを開いて、金額を確かめてください。","warning");
         }
-        return;
+        return false;
       }
-      if(mounted.current)setStatus("saved");
+      if(mounted.current)setStatus(ok?"saved":"idle");
+      return ok;
     }finally{saving.current=false;}
   };
 
   const flush=()=>{
     if(timer.current){clearTimeout(timer.current);timer.current=null;}
-    if(saving.current)return flushP.current||Promise.resolve();
-    if(pending.current.size===0)return Promise.resolve();
+    if(saving.current)return flushP.current||Promise.resolve(true);
+    if(pending.current.size===0)return Promise.resolve(true);
     const p=flushRun();
     flushP.current=p;tabFlushing.back=p;
     const done=()=>{ if(tabFlushing.back===p)tabFlushing.back=null; };
@@ -3469,12 +3552,17 @@ function BackTab({currentUser,selectedMonth,showToast}){
   const needConfirm=!!(data&&data.confirmFrom&&month>=data.confirmFrom);
   const storeClosedNow=!!(data&&data.storeClosed&&data.storeClosed[store]);
   const [confBusy,setConfBusy]=useState(false);
-  const canEdit=p=>p.editable&&!closed[String(p.id)]&&!conf;
+
+  const closedLock=p=>!!closed[String(p.id)]&&(!needConfirm||p.store===store);
+  const canEdit=p=>p.editable&&!closedLock(p)&&!conf&&!confBusy;
   const doConfirm=async()=>{
+    if(Object.keys(bad).some(k=>k.indexOf(store+"|")===0)){appNotice(BAD_LEFT_MSG);return;}
     const tot=list.reduce((a,p)=>a+sumOf(p.id,store),0);
     if(!(await appConfirm(store+" の"+monthLabelJa(month)+"分のお酒バックを確定します。\n対象 "+list.length+"名・この店舗の合計 "+yen(tot)+"\n確定すると金額を直せなくなります（解除はオーナーのみ）。よろしいですか？")))return;
-    await flush();
     setConfBusy(true);
+
+    const ok=await flush();
+    if(!ok||pending.current.size>0){setConfBusy(false);showToast(NOT_SAVED_MSG,"warning");return;}
     const r=await gasPost("closeBacks",{month,store});
     setConfBusy(false);
     if(!r||r.success===false){showToast(r&&r.refused?refusalText(r.error):"確定できませんでした。通信環境を確認してもう一度お試しください。","warning");return;}
@@ -3525,22 +3613,22 @@ function BackTab({currentUser,selectedMonth,showToast}){
   return e("div",{"data-testid":"back-tab"},
     e("div",{style:{display:"flex",gap:10,flexWrap:"wrap",alignItems:"flex-end",marginBottom:12}},
       e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"月"),
-        e("input",{type:"month","data-testid":"back-month",value:month,onChange:ev=>changeMonth(ev.target.value),className:"input-field",style:{padding:"6px 10px",width:160}})),
+        e(MonthPicker,{testid:"back-month",value:month,onChange:changeMonth,disabled:confBusy})),
       data&&data.stores.length>0&&e("div",null,e("label",{style:{fontSize:11,color:"#64748b",fontWeight:700,display:"block",marginBottom:3}},"店舗"),
         e("select",{"data-testid":"back-store",value:store,onChange:ev=>changeStore(ev.target.value),className:"input-field",style:{padding:"6px 10px"}},
           data.stores.map(st=>e("option",{key:st,value:st},st)))),
-      refreshing&&e("span",{"data-testid":"back-refreshing",style:{fontSize:11,color:"#94a3b8",paddingBottom:8}},"最新を確認しています…")
+      refreshing&&e("span",{"data-testid":"back-refreshing",style:{fontSize:11,color:"#64748b",paddingBottom:8}},"最新を確認しています…")
     ),
-    loading&&!data&&e("div",{"data-testid":"back-loading",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loading&&!data&&e("div",{"data-testid":"back-loading",style:{padding:24,textAlign:"center",color:"#64748b",fontSize:13}},"読み込んでいます…"),
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px"},onClick:()=>load(month)},"再読み込み")),
-    data&&!list.length&&!loadErr&&e("div",{"data-testid":"back-empty",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},
+    data&&!list.length&&!loadErr&&e("div",{"data-testid":"back-empty",style:{padding:24,textAlign:"center",color:"#64748b",fontSize:13}},
       data.stores.length?"この店舗には、この月のバック対象者がいません。":"この月にお酒バックの対象者がいる担当店舗はありません。"),
     data&&list.length>0&&e("div",null,
       e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8,marginBottom:8}},
         e("div",{style:{fontWeight:700,fontSize:14,color:"#1e3a5f"}},store+"　"+y+"年"+mo+"月のお酒バック（"+list.length+"名）"),
         e("div",{style:{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}},
-          needConfirm&&!conf&&e("button",{className:"btn btn-success","data-testid":"back-confirm",style:{fontSize:12,padding:"5px 12px"},disabled:confBusy,onClick:doConfirm},confBusy?"送信中…":"✔ この店舗の"+mo+"月分を確定"),
+          needConfirm&&!conf&&e("button",{className:"btn btn-success","data-testid":"back-confirm",style:{fontSize:12,padding:"5px 12px"},disabled:confBusy||refreshing,onClick:doConfirm},confBusy?"送信中…":"✔ この店舗の"+mo+"月分を確定"),
           conf&&isOwner&&e("button",{className:"btn btn-outline","data-testid":"back-unconfirm",style:{fontSize:12,padding:"5px 12px"},disabled:confBusy,onClick:doUnconfirm},"確定を解除"),
           e("span",{"data-testid":"back-status",style:{fontSize:12,fontWeight:700,color:status==="error"?"#dc2626":status==="saving"?"#d97706":"#059669"}},statusText),
           status==="error"&&e("button",{className:"btn btn-outline","data-testid":"back-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存"))),
@@ -3554,7 +3642,7 @@ function BackTab({currentUser,selectedMonth,showToast}){
           e("thead",null,
             e("tr",null,e("th",{className:"bk-date"},"日付"),
               list.map(p=>e("th",{key:p.id,"data-testid":"back-name"},p.name,
-                closed[String(p.id)]&&e("div",{style:{fontSize:10,color:"#64748b"}},"🔒 締め済"),
+                closedLock(p)&&e("div",{style:{fontSize:10,color:"#64748b"}},"🔒 締め済"),
                 !p.editable&&e("div",{style:{fontSize:10,color:"#b45309"}},"対象外（入力済みの分だけ表示）")))),
             e("tr",{className:"bk-sub"},e("th",{className:"bk-date"}),list.map(p=>e("th",{key:p.id},"金額（円）")))),
           e("tbody",null,
@@ -3584,72 +3672,142 @@ function BackTab({currentUser,selectedMonth,showToast}){
           )
         )
       ),
-      e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:8}},"金額は入力すると自動で保存されます（1日1人 999,999円まで）。確定した店舗・月締めした人の分は書き換えられません（解除はオーナー）。")
+      e("p",{style:{fontSize:11,color:"#64748b",marginTop:8}},"金額は入力すると自動で保存されます（1日1人 999,999円まで）。"+(needConfirm?"確定した店舗の分は書き換えられません（解除はオーナー）。":"月締めした人の分は書き換えられません（解除はオーナー）。")+"")
     )
   );
 }
 
 const CR_MAX_YEN=9999999;
 const crTax=n=>Math.ceil((Number(n)||0)/10);
-function CreativeTab({currentUser,selectedMonth,showToast,init}){
+function CreativeTab({currentUser,selectedMonth,showToast}){
+  const uid=currentUser.id;
   const isOwner=currentUser.role==="superadmin";
   const [month,setMonth]=useState(selectedMonth||monthKeyOf(new Date()));
-  const [data,setData]=useState(()=>init&&init.month===(selectedMonth||monthKeyOf(new Date()))?init:null);
+  const [data,setData]=useState(null);
   const [loading,setLoading]=useState(false);
   const [loadErr,setLoadErr]=useState("");
-  const [vals,setVals]=useState(()=>{const v={};if(init&&init.month===(selectedMonth||monthKeyOf(new Date())))Object.entries(init.amounts||{}).forEach(([id,a])=>{v[id]={pay:Number(a.pay)||0,train:Number(a.train)||0};});return v;});
+  const [vals,setVals]=useState({});
   const [texts,setTexts]=useState({});
   const [bad,setBad]=useState({});
   const [status,setStatus]=useState("idle");
   const [busy,setBusy]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
   const [editing,setEditing]=useState(null);
-  const pending=useRef(new Map()),saving=useRef(false),timer=useRef(null),mounted=useRef(true),seq=useRef(0),monthRef=useRef(month);
+  const pending=useRef(new Map());
+  const edits=useRef(new Map());
+  const saving=useRef(false),timer=useRef(null),mounted=useRef(true),seq=useRef(0),monthRef=useRef(month),flushP=useRef(null),shown=useRef(null);
   monthRef.current=month;
-  const apply=r=>{
+  const OTHER={pay:"train",train:"pay"};
+
+  const apply=(m,r,since,keepTyping)=>{
     const v={};
     Object.entries(r.amounts||{}).forEach(([id,a])=>{v[id]={pay:Number(a.pay)||0,train:Number(a.train)||0};});
-    pending.current.forEach((p,id)=>{ if(p.month===r.month)v[id]={pay:p.pay,train:p.train}; });
-    setVals(v);setTexts({});setBad({});setData(r);
-  };
-  const load=async m=>{
-    const my=++seq.current;
-    setLoadErr("");setLoading(true);
-    if(!data||data.month!==m){setData(null);setVals({});}
-    const r=await gasGet("getCreative",{month:m});
-    if(!mounted.current||my!==seq.current)return;
-    setLoading(false);
-    if(!r||r.success===false){setLoadErr(r&&r.refused?String(r.error||"見られません"):"読み込めませんでした。通信環境を確認して、もう一度お試しください。");return;}
-    apply(r);
+    const over=p=>{ if(p.month===m)v[p.id]={...(v[p.id]||{pay:0,train:0}),[p.f]:p.amount}; };
+    edits.current.forEach(p=>{ if(p.at>=since)over(p); });
+    pending.current.forEach(over);
+    if(!keepTyping){setTexts({});setBad({});}
+    shown.current=m;
+    setVals(v);setData(r);
   };
 
-  useEffect(()=>{ mounted.current=true; load(month); return()=>{mounted.current=false;flush();}; },[]);
-  useEffect(()=>{ if(status!=="saved")return; const t=setTimeout(()=>{ if(mounted.current)setStatus(s=>s==="saved"?"idle":s); },2000); return()=>clearTimeout(t); },[status]);
-  useEffect(()=>{
-    const warn=ev=>{ if(pending.current.size>0||saving.current){ev.preventDefault();ev.returnValue="";} };
-    window.addEventListener("beforeunload",warn);
-    return()=>window.removeEventListener("beforeunload",warn);
-  },[]);
-  const flush=async()=>{
-    if(timer.current){clearTimeout(timer.current);timer.current=null;}
-    if(saving.current||pending.current.size===0)return;
+  const load=async(m,force)=>{
+    const my=++seq.current;
+    const c=force?null:tabCacheOf(uid,"cr").get(m);
+    setLoadErr("");
+    if(c){
+      apply(m,c.r,c.got,false);setLoading(false);
+      if(tabCacheFresh(c)){setRefreshing(false);return;}
+      setRefreshing(true);
+    }else if(shown.current!==m){
+      shown.current=null;
+      setData(null);setVals({});setTexts({});setBad({});setRefreshing(false);setLoading(true);
+    }else setRefreshing(true);
+    const f=await tabFetch(uid,"cr",m,!!force);
+    if(!mounted.current||my!==seq.current)return;
+    setLoading(false);setRefreshing(false);
+    const r=f.r;
+    if(!r||r.success===false){
+      if(r&&r.refused){shown.current=null;setData(null);setVals({});setLoadErr(String(r.error||"見られません"));}
+      else if(!c)setLoadErr("読み込めませんでした。通信環境を確認して、もう一度お試しください。");
+      return;
+    }
+    if(c&&tabSame(c.r,r))return;
+    apply(m,r,f.t0,!!c);
+  };
+
+  const flushRun=async()=>{
+    let ok=true;
     saving.current=true;
     try{
       while(pending.current.size>0){
         const first=pending.current.values().next().value;
         const batch=[...pending.current.entries()].filter(([,p])=>p.month===first.month);
         if(mounted.current)setStatus("saving");
-        const r=await gasPost("saveCreative",{month:first.month,items:batch.map(([id,p])=>({id:Number(id),pay:p.pay,train:p.train}))});
-        if(r&&r.cancelled){pending.current.clear();return;}
-        if(r&&r.success!==false){batch.forEach(([id,p])=>{const now=pending.current.get(id);if(now&&now.pay===p.pay&&now.train===p.train)pending.current.delete(id);});continue;}
-        if(r&&r.refused){batch.forEach(([id])=>pending.current.delete(id));showToast(refusalText(r.error||"保存できませんでした"),"warning");if(mounted.current){setStatus("idle");load(monthRef.current);}continue;}
+        const byId=new Map();
+        batch.forEach(([,p])=>{
+          const it=byId.get(p.id)||{id:Number(p.id),f:[]};
+          it[p.f]=p.amount;it.f.push(p.f);
+          if(it[OTHER[p.f]]===undefined)it[OTHER[p.f]]=p.other;
+          byId.set(p.id,it);
+        });
+        const items=[...byId.values()];
+        const r=await gasPost("saveCreative",{month:first.month,items});
+        if(r&&r.cancelled){pending.current.clear();return false;}
+        if(r&&r.success!==false){
+          crCachePatch(uid,first.month,items);
+          batch.forEach(([k,p])=>{ if(pending.current.get(k)===p)pending.current.delete(k); });
+          continue;
+        }
+        if(r&&r.refused){
+
+          ok=false;
+          batch.forEach(([k,p])=>{ if(pending.current.get(k)===p)pending.current.delete(k); edits.current.delete(k); });
+          tabCacheOf(uid,"cr").delete(first.month);
+          showToast(refusalText(r.error||"保存できませんでした"),"warning");
+          if(mounted.current){setStatus("idle");load(monthRef.current,true);}
+          continue;
+        }
         if(mounted.current)setStatus("error");
-        else{pending.current.clear();showToast("クリエイティブ報酬の金額を保存できませんでした。タブを開いて、金額を確かめてください。","warning");}
-        return;
+        else{
+          pending.current.clear();
+          showToast("クリエイティブ報酬の金額を保存できませんでした。クリエイティブ報酬のタブを開いて、金額を確かめてください。","warning");
+        }
+        return false;
       }
-      if(mounted.current)setStatus("saved");
+      if(mounted.current)setStatus(ok?"saved":"idle");
+      return ok;
     }finally{saving.current=false;}
   };
+
+  const flush=()=>{
+    if(timer.current){clearTimeout(timer.current);timer.current=null;}
+    if(saving.current)return flushP.current||Promise.resolve(true);
+    if(pending.current.size===0)return Promise.resolve(true);
+    const p=flushRun();
+    flushP.current=p;tabFlushing.cr=p;
+    const done=()=>{ if(tabFlushing.cr===p)tabFlushing.cr=null; };
+    p.then(done,done);
+    return p;
+  };
   const schedule=()=>{ if(timer.current)clearTimeout(timer.current); timer.current=setTimeout(()=>{timer.current=null;flush();},BACK_SAVE_DELAY_MS); };
+
+  useEffect(()=>{
+    let alive=true;
+    (async()=>{
+      const prev=tabFlushing.cr;
+      if(prev){setLoading(true);try{await prev;}catch{}}
+      if(alive)load(monthRef.current);
+    })();
+    return()=>{alive=false;};
+  },[]);
+  useEffect(()=>{
+    mounted.current=true;
+    const warn=ev=>{ if(pending.current.size>0||saving.current){ev.preventDefault();ev.returnValue="";} };
+    window.addEventListener("beforeunload",warn);
+    return()=>{ mounted.current=false;window.removeEventListener("beforeunload",warn);flush(); };
+  },[]);
+  useEffect(()=>{ if(status!=="saved")return; const t=setTimeout(()=>{ if(mounted.current)setStatus(s=>s==="saved"?"idle":s); },2000); return()=>clearTimeout(t); },[status]);
+
   const closed=data&&data.closed;
   const canEdit=!!data&&!closed;
   const onInput=(id,f,text)=>{
@@ -3659,22 +3817,29 @@ function CreativeTab({currentUser,selectedMonth,showToast,init}){
     if(!Number.isFinite(n)||n>CR_MAX_YEN){setBad(b=>({...b,[k]:true}));return;}
     setBad(b=>{if(!b[k])return b;const c={...b};delete c[k];return c;});
     const cur={...(vals[String(id)]||{pay:0,train:0}),[f]:n};
-    setVals(v=>({...v,[String(id)]:cur}));
-    pending.current.set(String(id),{month,pay:cur.pay,train:cur.train});
+    setVals(v=>({...v,[String(id)]:{...(v[String(id)]||{pay:0,train:0}),[f]:n}}));
+    const p={month,id:String(id),f,amount:n,other:cur[OTHER[f]]};
+    pending.current.set(month+"|"+k,p);
+    edits.current.set(month+"|"+k,{...p,at:Date.now()});
     schedule();
   };
   const onBlur=(id,f)=>{const k=id+"|"+f;if(!bad[k])setTexts(t=>{const c={...t};delete c[k];return c;});};
-  const changeMonth=d=>{ flush(); const m=addMonths(month,d); setMonth(m); load(m); };
+  const changeMonth=m=>{ if(busy||!m||m===month)return; flush(); setMonth(m); load(m); };
   const doClose=async()=>{
+    if(Object.keys(bad).length){appNotice(BAD_LEFT_MSG);return;}
     const list=(data&&data.members)||[];
     const n=list.filter(m=>{const v=vals[String(m.id)];return v&&(v.pay||v.train);}).length;
     if(!(await appConfirm(monthLabelJa(month)+"分（金額が入っている"+n+"名）を確定します。\n確定すると金額を直せなくなります（解除はオーナーのみ）。\nよろしいですか？")))return;
-    await flush();
     setBusy(true);
+
+    const ok=await flush();
+    if(!ok||pending.current.size>0){setBusy(false);showToast(NOT_SAVED_MSG,"warning");return;}
     const r=await gasPost("closeCreative",{month});
     setBusy(false);
     if(!r||r.success===false){showToast(r&&r.refused?refusalText(r.error):"確定できませんでした。通信環境を確認してもう一度お試しください。","warning");return;}
-    showToast(monthLabelJa(month)+"分を確定しました");load(month);
+    crCacheReset(uid);
+    showToast(monthLabelJa(month)+"分を確定しました");
+    if(mounted.current)load(month,true);
   };
   const doOpen=async()=>{
     if(!(await appConfirm(monthLabelJa(month)+"分の確定を解除します。よろしいですか？")))return;
@@ -3682,70 +3847,90 @@ function CreativeTab({currentUser,selectedMonth,showToast,init}){
     const r=await gasPost("openCreative",{month});
     setBusy(false);
     if(!r||r.success===false){showToast(r&&r.refused?refusalText(r.error):"解除できませんでした。","warning");return;}
-    showToast(monthLabelJa(month)+"分の確定を解除しました","warning");load(month);
+    crCacheReset(uid);
+    showToast(monthLabelJa(month)+"分の確定を解除しました","warning");
+    if(mounted.current)load(month,true);
   };
   const saveMember=async()=>{
     const mb=editing;
     if(!String(mb.name||"").trim()){appNotice("氏名を入れてください");return;}
+    if(mb.start&&mb.end&&mb.start>mb.end){appNotice("開始月が終了月より後になっています");return;}
     setBusy(true);
-    const r=await gasPost("saveCreativeMember",{month,member:{id:mb.id,name:String(mb.name).trim(),work:String(mb.work||"").trim(),end:mb.end||""}});
+    const r=await gasPost("saveCreativeMember",{month,member:{id:mb.id,name:String(mb.name).trim(),work:String(mb.work||"").trim(),end:mb.end||"",start:mb.start||""}});
     setBusy(false);
     if(!r||r.success===false){showToast(r&&r.refused?refusalText(r.error):"保存できませんでした。通信環境を確認してもう一度お試しください。","warning");return;}
-    setEditing(null);showToast(mb.id?"メンバーを保存しました":"メンバーを追加しました");load(month);
+    crCacheReset(uid);
+    setEditing(null);showToast(mb.id?"メンバーを保存しました":"メンバーを追加しました");
+    if(mounted.current)load(month,true);
   };
+
+  const closeEditing=async()=>{
+    if(busy||!editing)return;
+    const o=editing.orig||{};
+    if(["name","work","start","end"].some(k=>String(editing[k]||"")!==String(o[k]||""))&&!(await appConfirm(DISCARD_MSG,{ok:"保存せずに閉じる"})))return;
+    setEditing(null);
+  };
+  const openEditing=o=>setEditing({...o,orig:o});
   const yen=n=>"¥"+(n||0).toLocaleString();
   const list=(data&&data.members)||[];
+  const R={textAlign:"right"};
   let sPay=0,sTrain=0,sSub=0,sTax=0;
   const rows=list.map(m=>{
     const v=vals[String(m.id)]||{pay:0,train:0},sub=v.pay+v.train,t=crTax(sub);
     sPay+=v.pay;sTrain+=v.train;sSub+=sub;sTax+=t;
-    const inp=f=>{const k=m.id+"|"+f;const shown=texts[k]!=null?texts[k]:(v[f]?v[f].toLocaleString():"");
-      return canEdit?e("input",{className:"input-field","data-testid":"cr-"+f,inputMode:"numeric",placeholder:"0",value:shown,style:{width:110,textAlign:"right",padding:"5px 8px",...(bad[k]?{borderColor:"#dc2626",background:"#fff1f2"}:{})},
+    const inp=f=>{const k=m.id+"|"+f;const shownText=texts[k]!=null?texts[k]:(v[f]?v[f].toLocaleString():"");
+      return canEdit?e("input",{className:"input-field","data-testid":"cr-"+f,inputMode:"numeric",placeholder:"0",value:shownText,disabled:busy,style:{width:110,textAlign:"right",padding:"5px 8px",...(bad[k]?{borderColor:"#dc2626",background:"#fff1f2"}:{})},
         title:bad[k]?"0〜9,999,999円（7桁まで）の数字で入力してください":undefined,onChange:ev=>onInput(m.id,f,ev.target.value),onBlur:()=>onBlur(m.id,f)}):yen(v[f]);};
+    const span=[m.start&&"開始："+monthLabelJa(m.start),m.end&&"終了："+monthLabelJa(m.end)].filter(Boolean).join("・");
     return e("tr",{key:m.id,"data-testid":"cr-row"},
       e("td",{style:{textAlign:"left"}},e("b",null,m.name),
-        canEdit&&e("button",{type:"button","data-testid":"cr-edit",onClick:()=>setEditing({id:m.id,name:m.name,work:m.work||"",end:m.end||""}),style:{marginLeft:6,fontSize:11,border:"none",background:"none",color:"#2563eb",cursor:"pointer",fontFamily:"inherit"}},"✏ 編集"),
-        (m.work||m.end)&&e("div",{style:{fontSize:11,color:"#64748b"}},m.work||"",m.end&&e("span",{style:{color:"#b91c1c"}},(m.work?"・":"")+"終了："+monthLabelJa(m.end)))),
-      e("td",null,inp("pay")),e("td",null,inp("train")),
-      e("td",{"data-testid":"cr-sub",style:{background:"#fafafa"}},yen(sub)),
-      e("td",{"data-testid":"cr-tax",style:{background:"#fafafa"}},yen(t)),
-      e("td",{"data-testid":"cr-total",style:{fontWeight:700,color:"#1d4ed8"}},yen(sub+t)));
+        canEdit&&e("button",{type:"button","data-testid":"cr-edit",onClick:()=>openEditing({id:m.id,name:m.name,work:m.work||"",start:m.start||"",end:m.end||""}),style:{marginLeft:6,fontSize:11,border:"none",background:"none",color:"#2563eb",cursor:"pointer",fontFamily:"inherit"}},"✏ 編集"),
+        (m.work||span)&&e("div",{style:{fontSize:11,color:"#64748b"}},m.work||"",span&&e("span",{style:m.end?{color:"#b91c1c"}:undefined},(m.work?"・":"")+span))),
+      e("td",{style:R},inp("pay")),e("td",{style:R},inp("train")),
+      e("td",{"data-testid":"cr-sub",style:{...R,background:"#fafafa"}},yen(sub)),
+      e("td",{"data-testid":"cr-tax",style:{...R,background:"#fafafa"}},yen(t)),
+      e("td",{"data-testid":"cr-total",style:{...R,fontWeight:700,color:"#1d4ed8"}},yen(sub+t)));
   });
   const statusText={saving:"保存中…",saved:"✓ 保存しました",error:"⚠ 保存できませんでした"}[status]||"";
   const btn={fontSize:12,padding:"6px 12px"};
+  const ml={fontSize:12,color:"#64748b",fontWeight:700};
   return e("div",{"data-testid":"creative-tab"},
     e("div",{style:{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginBottom:12}},
-      e("button",{className:"btn btn-outline",style:btn,onClick:()=>changeMonth(-1)},"◀"),
-      e("b",{"data-testid":"cr-month",style:{fontSize:16,minWidth:110,textAlign:"center"}},monthLabelJa(month)),
-      e("button",{className:"btn btn-outline",style:btn,onClick:()=>changeMonth(1)},"▶"),
-      canEdit&&e("button",{className:"btn btn-primary","data-testid":"cr-add",style:btn,disabled:busy,onClick:()=>setEditing({name:"",work:"",end:""})},"＋ メンバー追加"),
-      data&&!closed&&e("button",{className:"btn btn-success","data-testid":"cr-close",style:btn,disabled:busy,onClick:doClose},"✔ "+Number(month.split("-")[1])+"月分を確定"),
+      e("button",{className:"btn btn-outline","data-testid":"cr-prev",style:btn,disabled:busy,onClick:()=>changeMonth(addMonths(month,-1))},"◀ 前月"),
+      e("b",{"data-testid":"cr-month",style:{fontSize:18,color:"#1e3a5f",whiteSpace:"nowrap"}},monthLabelJa(month)),
+      e("button",{className:"btn btn-outline","data-testid":"cr-next",style:btn,disabled:busy,onClick:()=>changeMonth(addMonths(month,1))},"翌月 ▶"),
+      canEdit&&e("button",{className:"btn btn-primary","data-testid":"cr-add",style:btn,disabled:busy,onClick:()=>openEditing({name:"",work:"",start:month,end:""})},"＋ メンバー追加"),
+      data&&!closed&&e("button",{className:"btn btn-success","data-testid":"cr-close",style:btn,disabled:busy||refreshing,onClick:doClose},"✔ "+Number(month.split("-")[1])+"月分を確定"),
       data&&closed&&isOwner&&e("button",{className:"btn btn-outline","data-testid":"cr-open",style:btn,disabled:busy,onClick:doOpen},"確定を解除"),
+      refreshing&&e("span",{"data-testid":"cr-refreshing",style:{fontSize:11,color:"#64748b"}},"最新を確認しています…"),
       e("span",{"data-testid":"cr-status",style:{marginLeft:"auto",fontSize:12,fontWeight:700,color:status==="error"?"#dc2626":status==="saving"?"#d97706":"#059669"}},statusText),
-      status==="error"&&e("button",{className:"btn btn-outline",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存")),
+      status==="error"&&e("button",{className:"btn btn-outline","data-testid":"cr-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存")),
     closed&&e("div",{"data-testid":"cr-closed",style:{background:"#ecfdf5",border:"1px solid #6ee7b7",color:"#065f46",borderRadius:8,padding:"8px 12px",fontSize:13,marginBottom:10}},
       "🔒 確定済み（"+(closed.at?new Date(closed.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"")+"・"+(closed.by||"")+"）",!isOwner&&"　直すときはオーナーに解除を依頼してください"),
-    loading&&!data&&e("div",{style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loading&&!data&&e("div",{"data-testid":"cr-loading",style:{padding:24,textAlign:"center",color:"#64748b",fontSize:13}},"読み込んでいます…"),
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px",marginLeft:8},onClick:()=>load(month)},"再読み込み")),
     data&&e("div",{style:{overflowX:"auto",border:"1px solid #e2e8f0",borderRadius:10}},
       e("table",{className:"table",style:{fontSize:13,minWidth:620}},
-        e("thead",null,e("tr",null,["氏名","報酬金額","育成給","小計","消費税10%","合計"].map(h=>e("th",{key:h},h)))),
-        e("tbody",null,rows.length?rows:e("tr",null,e("td",{colSpan:6,style:{textAlign:"center",color:"#94a3b8"}},"メンバーがまだいません"))),
+        e("thead",null,e("tr",null,["氏名","報酬金額","育成給","小計","消費税10%","合計"].map((h,i)=>e("th",{key:h,style:i?R:undefined},h)))),
+        e("tbody",null,rows.length?rows:e("tr",null,e("td",{colSpan:6,style:{textAlign:"center",color:"#64748b"}},"メンバーがまだいません"))),
         e("tfoot",null,e("tr",{"data-testid":"cr-sum",style:{background:"#eff6ff",fontWeight:700}},
-          e("td",{style:{textAlign:"left"}},"合計（"+list.length+"名）"),e("td",null,yen(sPay)),e("td",null,yen(sTrain)),e("td",null,yen(sSub)),e("td",null,yen(sTax)),e("td",null,yen(sSub+sTax)))))),
-    e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:8,lineHeight:1.7}},"小計＝報酬金額＋育成給／消費税＝小計×10％（1円未満切り上げ）／合計＝小計＋消費税。",
-      canEdit?"金額は入力すると自動で保存されます（1人 9,999,999円まで）。全員分を入れ終わったら「確定」を押してください。":"確定済みの月は直せません。"),
-    editing&&e("div",{onClick:()=>!busy&&setEditing(null),style:{position:"fixed",inset:0,background:"rgba(15,23,42,.5)",zIndex:900,display:"flex",alignItems:"center",justifyContent:"center",padding:14}},
+          e("td",{style:{textAlign:"left"}},"合計（"+list.length+"名）"),...[sPay,sTrain,sSub,sTax,sSub+sTax].map((v,i)=>e("td",{key:i,style:R},yen(v))))))),
+    e("p",{style:{fontSize:11,color:"#64748b",marginTop:8,lineHeight:1.7}},"小計＝報酬金額＋育成給／消費税＝小計×10％（1円未満切り上げ）／合計＝小計＋消費税。",
+      canEdit?"金額は入力すると自動で保存されます（1人 9,999,999円まで）。全員分を入れ終わったら「確定」を押してください。":closed?"確定済みの月は直せません。":""),
+    editing&&e("div",{onClick:closeEditing,style:{position:"fixed",inset:0,background:"rgba(15,23,42,.5)",zIndex:900,display:"flex",alignItems:"center",justifyContent:"center",padding:14}},
       e("div",{onClick:ev=>ev.stopPropagation(),"data-testid":"cr-member-modal",style:{background:"white",borderRadius:14,padding:18,width:"100%",maxWidth:400}},
         e("div",{style:{fontWeight:700,fontSize:16,marginBottom:10}},editing.id?"✏ メンバーを編集":"＋ メンバー追加"),
-        e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},"氏名（必須）"),
-        e("input",{className:"input-field","data-testid":"cr-m-name",value:editing.name,onChange:ev=>setEditing(x=>({...x,name:ev.target.value})),style:{marginBottom:10}}),
-        e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},"業務内容（任意）"),
-        e("input",{className:"input-field","data-testid":"cr-m-work",value:editing.work,onChange:ev=>setEditing(x=>({...x,work:ev.target.value})),style:{marginBottom:10},placeholder:"例：デザイン、動画編集 など"}),
-        e("label",{style:{fontSize:12,color:"#64748b",fontWeight:700}},"終了月（任意）"),
-        e("input",{type:"month",className:"input-field","data-testid":"cr-m-end",value:editing.end,onChange:ev=>setEditing(x=>({...x,end:ev.target.value}))}),
-        e("div",{style:{fontSize:11,color:"#64748b",marginTop:4,lineHeight:1.6}},"入れた月までは表に出ます。翌月からは出ません（過去の金額は残ります）。空欄＝続けている。メンバーはアプリにログインしません。"),
+        e("label",{style:ml},"氏名（必須）"),
+        e("input",{className:"input-field","data-testid":"cr-m-name",value:editing.name,maxLength:40,onChange:ev=>setEditing(x=>({...x,name:ev.target.value})),style:{marginBottom:10}}),
+        e("label",{style:ml},"業務内容（任意）"),
+        e("input",{className:"input-field","data-testid":"cr-m-work",value:editing.work,maxLength:60,onChange:ev=>setEditing(x=>({...x,work:ev.target.value})),style:{marginBottom:10},placeholder:"例：デザイン、動画編集 など"}),
+        e("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+          e("div",null,e("label",{style:ml},"開始月（任意）"),
+            e("input",{type:"month",className:"input-field","data-testid":"cr-m-start",value:editing.start,onChange:ev=>setEditing(x=>({...x,start:ev.target.value}))})),
+          e("div",null,e("label",{style:ml},"終了月（任意）"),
+            e("input",{type:"month",className:"input-field","data-testid":"cr-m-end",value:editing.end,onChange:ev=>setEditing(x=>({...x,end:ev.target.value}))}))),
+        e("div",{style:{fontSize:11,color:"#64748b",marginTop:4,lineHeight:1.6}},"開始月から終了月までの表に出ます（その前後の月には出ません。過去の金額は残ります）。開始月が空欄＝最初から、終了月が空欄＝続けている。メンバーはアプリにログインしません。"),
         e("div",{style:{display:"flex",gap:8,justifyContent:"flex-end",marginTop:14}},
           e("button",{className:"btn btn-outline",disabled:busy,onClick:()=>setEditing(null)},"やめる"),
           e("button",{className:"btn btn-primary","data-testid":"cr-m-save",disabled:busy,onClick:saveMember},busy?"保存中…":editing.id?"保存する":"追加する"))))
@@ -3876,6 +4061,7 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
     apply(m,r,f.t0,!!c);
   };
   const flushRun=async()=>{
+    let ok=true;
     saving.current=true;
     try{
       while(pending.current.size>0){
@@ -3888,6 +4074,7 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
           const now=pending.current.get(k);if(now===p)pending.current.delete(k);if(onChanged)onChanged(p.month);continue;
         }
         if(r&&r.refused){
+          ok=false;
 
           pending.current.delete(k);edits.current.delete(k);tabCacheOf(uid,"sh").delete(p.month);
           showToast(refusalText(r.error||"保存できませんでした"),"warning");
@@ -3902,8 +4089,8 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
         }
         return false;
       }
-      if(mounted.current)setStatus("saved");
-      return true;
+      if(mounted.current)setStatus(ok?"saved":"idle");
+      return ok;
     }finally{saving.current=false;}
   };
 
@@ -4050,16 +4237,16 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
       closeBtns,
       e("span",{"data-testid":"sh-status",style:{fontSize:12,fontWeight:700,color:status==="error"?"#dc2626":status==="saving"?"#d97706":"#059669"}},statusText),
       status==="error"&&e("button",{className:"btn btn-outline","data-testid":"sh-retry",style:{fontSize:11,padding:"3px 10px"},onClick:()=>flush()},"もう一度保存"),
-      refreshing&&e("span",{"data-testid":"sh-refreshing",style:{fontSize:11,color:"#94a3b8"}},"最新を確認しています…")),
+      refreshing&&e("span",{"data-testid":"sh-refreshing",style:{fontSize:11,color:"#64748b"}},"最新を確認しています…")),
     hint&&e("div",{"data-testid":"sh-hint",style:{fontSize:12,color:"#64748b",marginBottom:8}},hint),
     ask&&e("div",{"data-testid":"sh-ask",style:{background:"#fef2f2",border:"1px solid #fca5a5",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},
       e("span",null,ask.text),
       e("button",{className:"btn btn-primary","data-testid":"sh-ask-yes",style:{fontSize:12,padding:"4px 12px"},onClick:()=>{const a=ask;setAsk(null);a.run();}},"実行する"),
       e("button",{className:"btn btn-outline","data-testid":"sh-ask-no",style:{fontSize:12,padding:"4px 12px"},onClick:()=>setAsk(null)},"やめる")),
-    loading&&!data&&e("div",{"data-testid":"sh-loading",style:{padding:24,textAlign:"center",color:"#94a3b8",fontSize:13}},"読み込んでいます…"),
+    loading&&!data&&e("div",{"data-testid":"sh-loading",style:{padding:24,textAlign:"center",color:"#64748b",fontSize:13}},"読み込んでいます…"),
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px"},onClick:()=>load(month)},"再読み込み")),
-    data&&!loadErr&&!houses.length&&e("div",{"data-testid":"sh-empty",style:{padding:20,textAlign:"center",color:"#94a3b8",fontSize:13}},closed?"この月の社宅の記録はありません。":"社宅がまだ登録されていません。「＋ 社宅を追加」から登録してください。"),
+    data&&!loadErr&&!houses.length&&e("div",{"data-testid":"sh-empty",style:{padding:20,textAlign:"center",color:"#64748b",fontSize:13}},closed?"この月の社宅の記録はありません。":"社宅がまだ登録されていません。「＋ 社宅を追加」から登録してください。"),
     data&&!loadErr&&houses.map(h=>{
       const c=calcFor(h),inf=info[h.id]||{name:h.name,addr:h.addr,netNo:h.netNo},res=c.res||[];
       return e("div",{key:h.id,className:"card sh-card","data-testid":"sh-card"},
@@ -4072,18 +4259,20 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
           e("input",{className:"input-field","data-testid":"sh-addr",value:inf.addr,disabled:closed,maxLength:200,placeholder:"住所を入力",style:{flex:1,maxWidth:520},
             onChange:ev=>{const v=ev.target.value;setInfo(x=>({...x,[h.id]:{...inf,addr:v}}));},onBlur:()=>saveInfo(h.id)})),
         e("div",{style:{overflowX:"auto"}},e("table",{className:"table sh-tbl"},
-          e("thead",null,e("tr",null,["項目","今月の請求額","前月からの繰越","1人あたり","翌月へ繰越"].map(t=>e("th",{key:t},t)))),
+
+          e("colgroup",null,...[36,16,16,16,16].map((w,i)=>e("col",{key:i,style:{width:w+"%"}}))),
+          e("thead",null,e("tr",null,["項目","今月の請求額","前月からの繰越","1人あたり","翌月へ繰越"].map((t,i)=>e("th",{key:t,style:i?{textAlign:"right"}:undefined},t)))),
           e("tbody",null,
             e("tr",{"data-testid":"sh-row-rent"},
               e("td",{className:"sh-k"},"家賃［"+mo+"月分］",e("div",{className:"sh-sub"},"（1人分の金額）")),
-              e("td",null,amtInput(h.id,"rent")),e("td",{className:"sh-dash"},"−"),perCell(res,c.rent||[],"sh-pp-rent"),e("td",{className:"sh-dash"},"−")),
+              e("td",{style:{textAlign:"right"}},amtInput(h.id,"rent")),e("td",{className:"sh-dash"},"−"),perCell(res,c.rent||[],"sh-pp-rent"),e("td",{className:"sh-dash"},"−")),
             SHATAKU_ITEMS.map(f=>e("tr",{key:f,"data-testid":"sh-row-"+f},
               e("td",{className:"sh-k"},
                 e("div",{style:{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}},SHATAKU_LABEL[f],
                   f==="net"&&e("input",{className:"input-field sh-netno","data-testid":"sh-netno",value:inf.netNo,disabled:closed,maxLength:50,placeholder:"契約番号",
                     onChange:ev=>{const v=ev.target.value;setInfo(x=>({...x,[h.id]:{...inf,netNo:v}}));},onBlur:()=>saveInfo(h.id),"aria-label":"ネットの契約番号"})),
                 perInput(h.id,f)),
-              e("td",null,amtInput(h.id,f)),
+              e("td",{style:{textAlign:"right"}},amtInput(h.id,f)),
               e("td",{className:"sh-num","data-testid":"sh-carry-"+f},yen(c.it[f].auto)),
               perCell(res,c.it[f].sh,"sh-pp-"+f),
               e("td",{className:"sh-num","data-testid":"sh-out-"+f},yen(c.it[f].out))))
@@ -4096,7 +4285,7 @@ function ShatakuTab({uid,selectedMonth,showToast,onChanged}){
           e("input",{className:"input-field","data-testid":"sh-add-name",value:adding,maxLength:30,placeholder:"社宅名",style:{width:200},onChange:ev=>setAdding(ev.target.value)}),
           e("button",{className:"btn btn-primary","data-testid":"sh-add-save",disabled:busy,style:{fontSize:12,padding:"6px 14px"},onClick:addHouse},"追加"),
           e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"6px 14px"},onClick:()=>setAdding(null)},"やめる"))),
-    e("p",{style:{fontSize:11,color:"#94a3b8",marginTop:10}},"入居者は従業員設定の「社宅」で決まります。月の途中で入居・退去した人は日割り（入居日・退去日も1日に数えます）。前月からの繰越は自動で入ります。確定した月は入力できません。")
+    e("p",{style:{fontSize:11,color:"#64748b",marginTop:10}},"入居者は従業員設定の「社宅」で決まります。月の途中で入居・退去した人は日割り（入居日・退去日も1日に数えます）。前月からの繰越は自動で入ります。確定した月は入力できません。")
   );
 }
 
@@ -4214,8 +4403,23 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
 
   const NW={whiteSpace:"nowrap"};
 
-  const openEdit=()=>{setForm({...emp,commute:curC.on,commuteDaily:curC.on?curC.daily:"",shatakuOn:emp.shataku!=null&&emp.shataku!=="",
-    hideTabs:normHideTabsUI(emp.hideTabs,emp.role),grantTabs:normGrantTabsUI(emp.grantTabs,emp.role)});setCommuteFrom("thisMonth");setCommuteTouched(false);setEd(true);};
+  const formAtOpen=useRef(null);
+  const snapOf=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]==null?"":o[k]]));
+  const openEdit=()=>{const f0={...emp,commute:curC.on,commuteDaily:curC.on?curC.daily:"",shatakuOn:emp.shataku!=null&&emp.shataku!=="",
+    hideTabs:normHideTabsUI(emp.hideTabs,emp.role),grantTabs:normGrantTabsUI(emp.grantTabs,emp.role)};
+    formAtOpen.current=f0;setForm(f0);setCommuteFrom("thisMonth");setCommuteTouched(false);setRetiring(false);setEd(true);};
+
+  const closeDetail=async()=>{
+    if((snapOf(form)!==snapOf(formAtOpen.current)||commuteTouched)&&!(await appConfirm(DISCARD_MSG,{ok:"保存せずに閉じる"})))return;
+    setEd(false);
+  };
+
+  useEffect(()=>{
+    if(!ed)return;
+    const ret=emp.retired;
+    setForm(f=>({...f,retired:ret}));
+    formAtOpen.current={...(formAtOpen.current||{}),retired:ret};
+  },[emp.retired]);
   const secRef=useRef({});
   const SECS=[["basic","基本"],["pay","給与"],["commute","交通費"],["back","お酒バック"],["shataku","社宅"],["tabs","表示するタブ"]];
   const lbl=t=>e("div",{style:{fontSize:11,color:"#64748b",fontWeight:700,margin:"10px 0 4px"}},t);
@@ -4242,13 +4446,13 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
       e("div",{key:"note",style:{fontSize:11,color:"#64748b",lineHeight:1.7,marginTop:6}},"・チェックを外したタブは画面に出なくなり、裏側でも読み込み・保存を断ります。",e("br"),
         "・役割で使えないタブは選べません"+(ng.length?"（"+ng.map(t=>t.l).join("・")+"）":"")+"。")];
   };
-  const detail=()=>e("div",{"data-testid":"staff-detail",onClick:ev=>{if(ev.target===ev.currentTarget)setEd(false);},style:{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:950,display:"flex",justifyContent:"flex-end",whiteSpace:"normal",textAlign:"left"}},
+  const detail=()=>e("div",{"data-testid":"staff-detail",onClick:ev=>{if(ev.target===ev.currentTarget)closeDetail();},style:{position:"fixed",inset:0,background:"rgba(15,23,42,.45)",zIndex:950,display:"flex",justifyContent:"flex-end",whiteSpace:"normal",textAlign:"left"}},
     e("div",{style:{background:"white",width:"100%",maxWidth:540,height:"100%",display:"flex",flexDirection:"column",boxShadow:"-8px 0 24px rgba(0,0,0,.15)"}},
       e("div",{style:{padding:"14px 16px 0",borderBottom:"1px solid #e2e8f0"}},
         e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}},
           e("div",null,e("div",{style:{fontSize:18,fontWeight:700,color:"#1e3a5f"}},emp.name),
             e("div",{style:{fontSize:12,color:"#64748b",margin:"2px 0 8px"}},(roleLabel[emp.role]||emp.role)+"・"+(emp.store||"")+"・社員番号 "+(normEmpNo(emp.empNo)==null?"—":normEmpNo(emp.empNo)))),
-          e("button",{type:"button","data-testid":"detail-close",title:"閉じる",onClick:()=>setEd(false),style:{border:"none",background:"#f1f5f9",color:"#475569",width:32,height:32,borderRadius:"50%",fontSize:15,cursor:"pointer",fontFamily:"inherit"}},"✕")),
+          e("button",{type:"button","data-testid":"detail-close",title:"閉じる",onClick:closeDetail,style:{border:"none",background:"#f1f5f9",color:"#475569",width:32,height:32,borderRadius:"50%",fontSize:15,cursor:"pointer",fontFamily:"inherit"}},"✕")),
         e("div",{style:{display:"flex",gap:2,overflowX:"auto"}},
           SECS.map(([k,l])=>e("button",{key:k,type:"button","data-testid":"sec-btn-"+k,onClick:()=>{const el=secRef.current[k];if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"start"});},
             style:{border:"none",background:"none",padding:"9px 10px",fontSize:13,fontWeight:700,color:"#64748b",cursor:"pointer",whiteSpace:"nowrap",fontFamily:"inherit"}},l)))),
@@ -4279,7 +4483,7 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
             e("input",{type:"checkbox",checked:(form.managedStores||[]).includes(s),onChange:ev=>{setForm(f=>{const ms=f.managedStores||[];return{...f,managedStores:ev.target.checked?[...ms,s]:ms.filter(x=>x!==s)};})}}),s
           ))
         )
-        :e("span",{style:{fontSize:11,color:"#94a3b8"}},"—")
+        :e("span",{style:{fontSize:11,color:"#64748b"}},"—")
           ),
           e("label",{style:{display:"flex",alignItems:"center",gap:6,fontSize:13,marginTop:12,cursor:"pointer"}},
             e("input",{type:"checkbox",checked:form.bilingual||false,onChange:ev=>setForm(f=>({...f,bilingual:ev.target.checked}))}),"英語表示（日本語と英語を2段で出す）")),
@@ -4361,7 +4565,7 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
         onClick:async()=>{if(await appConfirm(emp.name+"を完全に削除しますか？\n\n削除すると、この人の過去の勤怠・給与が月次一覧・印刷に出なくなります（スプレッドシートの勤怠データは残ります）。\n間違えて追加した人を消すとき以外は、削除せず「退職」のままにしてください。"))onDelete(emp);}},"完全に削除")
         ),
         e("div",{style:{display:"flex",gap:6}},
-          e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"6px 14px"},onClick:()=>setEd(false)},"キャンセル"),
+          e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"6px 14px"},onClick:closeDetail},"キャンセル"),
           e("button",{className:"btn btn-success","data-testid":"edit-save",style:{fontSize:12,padding:"6px 14px"},onClick:()=>{const ok=onSave(form,{wageFrom:wageChanged?(wageFrom==="prevMonth"?prevMonth:wageFrom==="none"?null:thisMonth):null,
 
         wageHistFrom:wageChanged?(wageFrom==="prevMonth"?prevMonth:thisMonth):null,
@@ -4431,7 +4635,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
       e("h2",{style:{fontSize:20,fontWeight:700,color:"#1e3a5f"}},"管理者ダッシュボード"),
       e("div",{style:{display:"flex",gap:10,flexWrap:"wrap"}},
         e("button",{className:"btn btn-outline",onClick:()=>setShowHelp(true)},"❓ 使い方"),
-        e("input",{type:"month",value:selectedMonth,onChange:ev=>setSelectedMonth(ev.target.value),className:"input-field",style:{width:"auto"}}),
+        e(MonthPicker,{value:selectedMonth,onChange:setSelectedMonth}),
         e("button",{className:"btn btn-outline",onClick:()=>window.print()},
           tab==="employees"
             ?"🖨 従業員一覧を印刷"
@@ -4451,19 +4655,19 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
 
       e("div",{className:"no-print",style:{marginBottom:20}},
 
-        e("p",{style:{fontSize:11,color:"#94a3b8",marginBottom:10}},APPROVED_NOTE),
+        e("p",{style:{fontSize:11,color:"#64748b",marginBottom:10}},APPROVED_NOTE),
 
         ...groupByStore(activeIn([...employees,...admins],selectedMonth,records)).map(([store,list])=>e("div",{key:store,style:{marginBottom:16}},
           e("div",{style:{fontSize:12,fontWeight:700,color:"#1e3a5f",background:"#f1f5f9",
             borderRadius:6,padding:"5px 12px",marginBottom:8,display:"inline-block"}},
             store+"（"+list.length+"名）"),
-          e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}},
+          e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:12}},
             ...list.map(emp=>{
               const s=getMonthlySummary(emp.id);
               return e("div",{key:emp.id,className:"stat-box",style:{cursor:"pointer",border:selEmp===emp.id?"2px solid #1e3a5f":"2px solid transparent"},onClick:()=>setSelEmp(selEmp===emp.id?null:emp.id)},
                 e("div",{style:{marginBottom:8}},
                   e("div",{style:{fontWeight:700,fontSize:13,color:"#1e3a5f"}},emp.name),
-                  e("div",{style:{fontSize:10,color:"#94a3b8"}},emp.store)
+                  e("div",{style:{fontSize:10,color:"#64748b"}},emp.store)
                 ),
 
                 e("div",{style:{fontSize:18,fontWeight:700,color:"#059669"}},"¥"+s.totalPay.toLocaleString()),
@@ -4476,7 +4680,7 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
       ),
       selEmp&&e("div",{className:"card no-print"},
         e("h3",{style:{fontSize:15,fontWeight:700,color:"#1e3a5f",marginBottom:12}},[...employees,...admins].find(x=>x.id===selEmp)?.name+" の月次一覧",
-          e("span",{style:{fontSize:11,fontWeight:400,color:"#94a3b8",marginLeft:10}},APPROVED_NOTE)),
+          e("span",{style:{fontSize:11,fontWeight:400,color:"#64748b",marginLeft:10}},APPROVED_NOTE)),
         e(MonthlyTable,{summary:getMonthlySummary(selEmp),currentUser,selectedMonth,isMgrClosed:isAdminClosed(selEmp,selectedMonth)})
       ),
 
@@ -4747,7 +4951,6 @@ function App(){
   const [backTab,setBackTab]=useState({uid:null,stores:[]});
 
   const [appTabs,setAppTabs]=useState({uid:null,tabs:null});
-  const [creativeInit,setCreativeInit]=useState({uid:null,r:null});
 
   const [shHouses,setShHouses]=useState({uid:null,list:[]});
   const [shPrint,setShPrint]=useState({uid:null,month:null,shares:null});
@@ -4869,7 +5072,7 @@ function App(){
         const recParams={from:win.from,to:win.to};
         if(extraMonths.size)recParams.months=[...extraMonths].join(",");
 
-        const tabMonth=selMonthRef.current,tabVer={back:tabCache.ver.back,sh:tabCache.ver.sh};
+        const tabMonth=selMonthRef.current,tabVer={...tabCache.ver};
         recParams.tabMonth=tabMonth;
 
         const all=await gasGet("loadAll",recParams);
@@ -4884,12 +5087,12 @@ function App(){
 
         if(okAll){const cu0=currentUserRef.current;setBackTab({uid:cu0?cu0.id:null,stores:Array.isArray(all.backStores)?all.backStores.map(String):[]});
           setAppTabs({uid:cu0?cu0.id:null,tabs:Array.isArray(all.tabs)?all.tabs.map(String):null});
-          if(all.creative&&all.creative.success)setCreativeInit({uid:cu0?cu0.id:null,r:all.creative});
 
           tabCacheStale();
           if(cu0){
             tabCacheTake(cu0.id,"back",tabMonth,all.backs,loadStartedAt,tabVer.back);
             tabCacheTake(cu0.id,"sh",tabMonth,all.shataku,loadStartedAt,tabVer.sh);
+            tabCacheTake(cu0.id,"cr",tabMonth,all.creative,loadStartedAt,tabVer.cr);
             if(cu0.role==="superadmin"&&all.shataku&&tabMonth===selMonthRef.current)loadShPrint(tabMonth,"cache");
           }
 
@@ -5006,7 +5209,7 @@ function App(){
       saveRecordsLS(keep);
       return keep;
     });
-    setEmpRaw([]);setAdminsRaw([]);setBackTab({uid:null,stores:[]});setAppTabs({uid:null,tabs:null});setCreativeInit({uid:null,r:null});setShHouses({uid:null,list:[]});setShPrint({uid:null,month:null,shares:null});shPrintSeq.current++;
+    setEmpRaw([]);setAdminsRaw([]);setBackTab({uid:null,stores:[]});setAppTabs({uid:null,tabs:null});setShHouses({uid:null,list:[]});setShPrint({uid:null,month:null,shares:null});shPrintSeq.current++;
     closedSet.clear();closesLoadedFromServer=false;localCloseWrites.clear();extraMonths.clear();
     try{
       const old=[];
@@ -5183,7 +5386,7 @@ function App(){
       showToast("時給は保存しましたが、過去の記録の計算し直しはできませんでした（GASが古い版です。GASを更新してください）","warning");return false;
     }
     if(!r||r.success===false){
-      showToast(r&&r.refused?String(r.error||""):"時給は保存しましたが、"+monthJa(fromMonth)+"分以降の記録の計算し直しができませんでした。通信環境を確認して、もう一度「編集」→「保存」してください。","warning");return false;
+      showToast(r&&r.refused?String(r.error||""):"時給は保存しましたが、"+monthJa(fromMonth)+"分以降の記録の計算し直しができませんでした。通信環境を確認して、もう一度「詳細・編集 ›」→「保存」してください。","warning");return false;
     }
 
     setRecords(prev=>{
@@ -5364,9 +5567,6 @@ function App(){
     if(me.role==="admin"||me.role==="superadmin")handleAdminLogin(me); else handleLogin(me);
     setTimeout(()=>{ if(reloadFromGAS.current)reloadFromGAS.current(); },0);
   };
-  const handleBack=()=>{
-    setCurrentUser(null);setView("login");
-  };
 
   if(view==="login"||!currentUser)return e("div",null,
     e(LoginScreen,{onLoggedIn:handleLoggedIn}),
@@ -5397,7 +5597,7 @@ function App(){
   return e("div",{style:{fontFamily:"'Noto Sans JP',sans-serif",minHeight:"100vh",background:"#f0f2f5"}},
     e("nav",{className:"nav no-print"},
       e("div",{className:"nav-brand"},"⏱ 勤怠管理システム"),
-      e("div",{style:{display:"flex",alignItems:"center",gap:10}},
+      e("div",{className:"nav-right",style:{display:"flex",alignItems:"center",gap:10}},
         currentUser.role==="superadmin"&&e("span",{style:{fontSize:11,background:"rgba(124,58,237,.6)",padding:"2px 8px",borderRadius:20}},"オーナー"),
         currentUser.role==="admin"&&e("span",{style:{fontSize:11,background:"rgba(255,255,255,.2)",padding:"2px 8px",borderRadius:20}},"管理者"),
 
@@ -5408,7 +5608,7 @@ function App(){
           onClick:()=>{
 
             if(writeWaitingCount()>0){showToast("送信中の操作が残り"+writeWaitingCount()+"件あります。画面の下の「送信中…」が消えてから、もう一度押してください。","warning");return;}
-            setCurrentUser(null);setView("login");}},"⌂ ログアウト"),
+            setCurrentUser(null);setView("login");}},"⌂ "+L("ログアウト","Logout",currentUser.bilingual===true)),
 
         view==="employee"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(124,58,237,.6)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("dashboard")},"📊 ダッシュボード"),
         view==="dashboard"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(255,255,255,.2)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("employee")},"← マイ勤怠")
@@ -5419,17 +5619,16 @@ function App(){
       background:monthLoad.status==="failed"?"#fee2e2":"#1e3a5f",color:monthLoad.status==="failed"?"#991b1b":"white",
       padding:"8px 16px",borderRadius:20,fontSize:13,fontWeight:700,boxShadow:"0 2px 10px rgba(0,0,0,.25)",display:"flex",gap:10,alignItems:"center",maxWidth:"calc(100% - 32px)"}},
       monthLoad.status==="failed"
-        ?e(React.Fragment,null,e("span",null,monthLoad.month+"分を読み込めませんでした"),
+        ?e(React.Fragment,null,e("span",null,monthLabelJa(monthLoad.month)+"分を読み込めませんでした"),
           e("button",{onClick:()=>ensureMonthLoaded(monthLoad.month,true),style:{padding:"4px 12px",border:"1.5px solid #991b1b",borderRadius:6,background:"white",color:"#991b1b",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"再読み込み"),
           e("button",{onClick:()=>setMonthLoad(null),style:{border:"none",background:"none",color:"#991b1b",fontSize:14,cursor:"pointer",fontFamily:"inherit"}},"✕"))
-        :e("span",null,monthLoad.month+"分を読み込んでいます…")
+        :e("span",null,monthLabelJa(monthLoad.month)+"分を読み込んでいます…")
     ),
-    e("div",{style:{maxWidth:1100,margin:"0 auto",padding:"24px 20px"}},
+    e("div",{style:{maxWidth:1200,margin:"0 auto",padding:"24px 20px"}},
       e("div",null,
-          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,onBack:handleBack,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,
+          (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,
             backTabStores:backTab.uid!=null&&currentUser&&backTab.uid===currentUser.id?backTab.stores:[],
             appTabs:currentUser&&appTabs.uid===currentUser.id?appTabs.tabs:null,
-            creativeInit:currentUser&&creativeInit.uid===currentUser.id?creativeInit.r:null,
 
             shatakuShares:currentUser&&shPrint.uid===currentUser.id&&shPrint.month===selectedMonth?shPrint.shares:null,
 
