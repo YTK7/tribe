@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZJwZ0QzEmtQAspD9jQYxSc8TFwgDz0JyXKGtu6r0DW4=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bjAIiOvYH1qe4H70DhfkLnaiPXAECHzQqyOdtB9GXnw=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -64,6 +64,7 @@ input[type="time"],input[type="date"],input[type="month"]{
 .cr-tbl td.nm{background:#fff}
 .cr-tbl tfoot td.nm{background:#eff6ff}
 @media(max-width:600px){.cr-scroll{scroll-padding-left:128px}.cr-tbl th:first-child,.cr-tbl td.nm{width:122px;min-width:122px;max-width:122px;white-space:normal;padding-left:8px;padding-right:6px}}
+@media(min-width:601px){.cr-tbl th:first-child,.cr-tbl td.nm{min-width:150px}.cr-tbl{--cr-nm-extra:30px}}
 .cl-print{display:none}
 @media print{
   body.cl-printing>*:not(.cl-print){display:none!important}
@@ -2523,9 +2524,10 @@ function ApprovalTab({currentUser,employees,admins,records,setRecords,saveRecord
               e("td",{key:"s",style:{fontSize:11,color:"#475569",whiteSpace:"nowrap"}},segHasData?(sg.store||"—"):"—"),
               e("td",{key:"i",style:{whiteSpace:"nowrap"}},sg.clockIn||"—"),
               e("td",{key:"o",style:{whiteSpace:"nowrap"}},sg.clockOut||"—"),
-              e("td",{key:"b",style:{fontSize:11,color:"#64748b"}},rangeText(sg.breaks)),
-              showTravel&&e("td",{key:"dv",style:{fontSize:11,color:"#15803d"}},rangeText(sg.driveTimes)),
-              showTravel&&e("td",{key:"t",style:{fontSize:11,color:"#0369a1"}},rangeText(sg.travelTimes)),
+
+              e("td",{key:"b",style:{fontSize:11,color:"#64748b"}},rangeEl(sg.breaks)),
+              showTravel&&e("td",{key:"dv",style:{fontSize:11,color:"#15803d"}},rangeEl(sg.driveTimes)),
+              showTravel&&e("td",{key:"t",style:{fontSize:11,color:"#0369a1"}},rangeEl(sg.travelTimes)),
               e("td",{key:"n",style:{fontSize:11,color:"#64748b",maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},sg.note||"—")
             );
             if(idx===0)cells.push(e("td",{key:"w",rowSpan:span,style:{whiteSpace:"nowrap"}},hasData?mHHMM(calc.workMinutes):"—"));
@@ -3871,16 +3873,25 @@ function CreativeListTab({uid,selectedMonth,onMonth}){
   const paperTitle=view==="year"?year+"年":monthLabelJa(month)+"分、"+crPayLabel(month);
   const [stamp,setStamp]=useState("");
   const canPdf=!!paper&&!st.ref&&!st.err&&(r.members||[]).length>0;
+
+  const pdfRef=useRef({end:null,at:0});
+  useEffect(()=>()=>{if(pdfRef.current.end)pdfRef.current.end(true);},[]);
   const doPdf=()=>{
-    if(document.body.classList.contains("cl-printing"))return;
+    const P=pdfRef.current,now=Date.now();
+    if(P.end){if(now-P.at<1500)return;P.end(true);}
+    else if(document.body.classList.contains("cl-printing"))return;
     ReactDOM.flushSync(()=>setStamp(stampJaOf(new Date())));
     const css=document.createElement("style"),t0=document.title;
     css.textContent="@page{size:A4 landscape;margin:9mm}";
     document.head.appendChild(css);document.body.classList.add("cl-printing");
     document.title="クリエイティブ報酬一覧_"+(view==="year"?year+"年":monthLabelJa(month)+"分");
     let done=false;
-    const end=()=>{if(done)return;done=true;window.removeEventListener("afterprint",end);setTimeout(()=>{css.remove();document.body.classList.remove("cl-printing");document.title=t0;},500);};
-    window.addEventListener("afterprint",end);
+    const clean=()=>{css.remove();document.body.classList.remove("cl-printing");document.title=t0;};
+    const onFocus=()=>{if(Date.now()-P.at>1000)end();};
+    const end=atOnce=>{if(done)return;done=true;window.removeEventListener("afterprint",end);window.removeEventListener("focus",onFocus);if(P.end===end)P.end=null;
+      if(atOnce===true)clean();else setTimeout(clean,500);};
+    P.end=end;P.at=now;
+    window.addEventListener("afterprint",end);window.addEventListener("focus",onFocus);
     try{window.print();}catch(err){end();}
   };
   const seg=(k,l)=>e("button",{type:"button","data-testid":"cl-view-"+k,"aria-pressed":view===k,onClick:()=>setView(k),style:{border:"none",padding:"7px 16px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",background:view===k?"#1e3a5f":"#fff",color:view===k?"#fff":"#64748b"}},l);
@@ -3997,7 +4008,7 @@ const parseAdj=t=>{const s=String(t==null?"":t).trim(),m=/^[-－−‐―ー▲�
 
 function AdjCell({adj,note,onOpen,disabled,tid}){
   const has=!!adj||!!note;
-  const inner=[e("span",{key:"a",style:{fontWeight:has?600:400,color:adj<0?"#dc2626":has?"#1e3a5f":"#94a3b8"}},has?crYen(adj||0):(onOpen?"＋":"―")),note&&e("div",{key:"n",style:{fontSize:11,color:"#64748b",whiteSpace:"normal",overflowWrap:"anywhere",lineHeight:1.4,maxWidth:180,marginLeft:"auto"}},note)];
+  const inner=[e("span",{key:"a",style:{fontWeight:has?600:400,whiteSpace:"nowrap",color:adj<0?"#dc2626":has?"#1e3a5f":"#94a3b8"}},has?crYen(adj||0):(onOpen?"＋":"―")),note&&e("div",{key:"n",style:{fontSize:11,color:"#64748b",whiteSpace:"normal",overflowWrap:"anywhere",lineHeight:1.4,maxWidth:180,marginLeft:"auto"}},note)];
   return onOpen?e("button",{type:"button","data-testid":tid,disabled,onClick:onOpen,title:"押すと、調整額と内容を入れられます",style:{border:has?"none":"1px dashed #cbd5e1",borderRadius:8,background:"none",padding:has?"2px 4px":"2px 14px",textAlign:"right",font:"inherit",cursor:"pointer"}},inner):e("div",{"data-testid":tid},inner);
 }
 function AdjModal({title,sub,adj,note,hint,busy,onSave,onClose}){
@@ -4327,7 +4338,8 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
     loadErr&&e("div",{style:{background:"#fee2e2",color:"#991b1b",borderRadius:10,padding:"10px 14px",fontSize:13,marginBottom:10}},loadErr,
       e("button",{className:"btn btn-outline",style:{fontSize:12,padding:"4px 12px",marginLeft:8},onClick:()=>load(month)},"再読み込み")),
     data&&e("div",{className:"cr-scroll","data-testid":"cr-scroll"},
-      e("table",{className:"table cr-tbl",style:{fontSize:13,minWidth:(details?760:620)+(adjNote?100:0)}},
+      e("table",{className:"table cr-tbl",style:{fontSize:13,minWidth:"calc("+((details?760:620)+(adjNote?100:0))+"px + var(--cr-nm-extra,0px))"}},
+
         e("thead",null,e("tr",null,["氏名",...(details?["内訳"]:[]),"報酬金額","育成給",...(adjNote?["調整額"]:[]),"小計","消費税10%","合計"].map((h,i)=>e("th",{key:h,style:i&&h!=="内訳"?R:undefined},h)))),
         e("tbody",null,rows.length?rows:e("tr",null,e("td",{colSpan:(details?7:6)+(adjNote?1:0),style:{textAlign:"center",color:"#64748b"}},"メンバーがまだいません"))),
         e("tfoot",null,e("tr",{"data-testid":"cr-sum",style:{background:"#eff6ff",fontWeight:700}},
@@ -4894,7 +4906,7 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
           e("div",null,e("div",{style:{fontSize:18,fontWeight:700,color:"#1e3a5f"}},emp.name),
             e("div",{style:{fontSize:12,color:"#64748b",margin:"2px 0 8px"}},(roleLabel[emp.role]||emp.role)+"・"+(emp.store||"")+"・社員番号 "+(normEmpNo(emp.empNo)==null?"—":normEmpNo(emp.empNo)))),
           e("button",{type:"button","data-testid":"detail-close",title:"閉じる",onClick:closeDetail,style:{border:"none",background:"#f1f5f9",color:"#475569",width:32,height:32,borderRadius:"50%",fontSize:15,cursor:"pointer",fontFamily:"inherit"}},"✕")),
-        e("div",{style:{display:"flex",gap:2,overflowX:"auto"}},
+        e("div",{"data-testid":"sec-nav",style:{display:"flex",gap:2,flexWrap:"wrap"}},
           SECS.map(([k,l])=>e("button",{key:k,type:"button","data-testid":"sec-btn-"+k,onClick:()=>{const el=secRef.current[k];if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"start"});},
             style:{border:"none",background:"none",padding:"9px 10px",fontSize:13,fontWeight:700,color:"#64748b",cursor:"pointer",whiteSpace:"nowrap",fontFamily:"inherit"}},l)))),
       e("div",{style:{padding:"4px 16px 16px",overflowY:"auto",flex:1}},
@@ -6070,7 +6082,8 @@ function App(){
           e("button",{onClick:()=>setMonthLoad(null),style:{border:"none",background:"none",color:"#991b1b",fontSize:14,cursor:"pointer",fontFamily:"inherit"}},"✕"))
         :e("span",null,monthLabelJa(monthLoad.month)+"分を読み込んでいます…")
     ),
-    e("div",{style:{maxWidth:1280,margin:"0 auto",padding:"24px 20px"}},
+    e("div",{style:{maxWidth:1300,margin:"0 auto",padding:"24px 20px"}},
+
       e("div",null,
           (view==="employee")&&e(EmployeeView,{currentUser,setCurrentUser,records,setRecords,getRecord,saveRecord,saveRecords,submitRecord,submitting,selectedMonth,setSelectedMonth,getMonthlySummary,showToast,employees,admins,setView,ensureMonthLoaded,saveFavTimes,changePassword,
             backTabStores:backTab.uid!=null&&currentUser&&backTab.uid===currentUser.id?backTab.stores:[],
