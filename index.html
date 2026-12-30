@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bjAIiOvYH1qe4H70DhfkLnaiPXAECHzQqyOdtB9GXnw=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0ff5RoHSbhBHJzTH6aI73SsrpNZTs+Ok07BOoN70AAM=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -198,7 +198,7 @@ body{overflow-x:hidden}
 const INITIAL_EMPLOYEES = [];
 const INITIAL_ADMINS = [];
 
-const ALL_STORES = ["モノレール","土木","GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","イベント出店","KOJIMA FOK COFFEE","KYOUEN","Qlotho by KING","営業"];
+const ALL_STORES = ["モノレール","土木","GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","イベント出店","KOJIMA FOK COFFEE","KYOUEN","Qlotho by KING","営業","広告宣伝"];
 
 const storeOrder = s => { const i = ALL_STORES.indexOf(s); return i < 0 ? 999 : i; };
 
@@ -244,7 +244,7 @@ const INACTIVE_STORES = ["架設中"];
 const OWNER_STORES_LABEL="全店舗（オーナー）";
 const DEPARTMENT_STORES = {
   "建設部門":["モノレール","土木"],"飲食部門":["GOLF BAR KING","JP BAR KING","PASTA BAR KING","カリッジュ児島店","KOJIMA FOK COFFEE","KYOUEN","イベント出店"],
-  "美容院部門":["Qlotho by KING"],"アパレル部門":["架設中"],"営業部門":["営業"],
+  "美容院部門":["Qlotho by KING"],"アパレル部門":["架設中"],"営業部門":["営業"],"広告宣伝部門":["広告宣伝"],
 };
 const OVERTIME_THRESHOLD=8;
 const INITIAL_PASSWORD="000000";
@@ -1464,7 +1464,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
        "「📋 出勤簿」は日次入力と月次一覧をまとめたものです。外すと、その人は出退勤を入力できず、承認管理・月次一覧・月締め・印刷・給与の集計にも出なくなります（承認だけをする店長などに使います。給与はアプリの外で計算してください）。",e("br",{key:"2"}),
        "例外として「💼 クリエイティブ報酬」（📑 報酬一覧とセット）だけは、店長・一般の従業員にもチェックで出せます（入力担当の人）。"]),
     isOwner&&qa("クリエイティブ報酬を入力する（オーナー・入力担当）",
-      [tag("💼 クリエイティブ報酬"),"で月を選び（「2026年11月分、12月末支払」のように、何月分かと支払の時期が出ます）、「＋ メンバー追加」でメンバー（報酬を受け取る人。アプリにはログインしません）を足して、報酬金額・育成給を入れると自動で保存されます。",e("br",{key:"1"}),
+      [tag("💼 クリエイティブ報酬"),"で月を選び（「2026年11月分、12月末支払」のように、何月分かと支払の時期が出ます。開いたときは、支払が今月末になる月＝前の月の分が出ます）、「＋ メンバー追加」でメンバー（報酬を受け取る人。アプリにはログインしません）を足して、報酬金額・育成給を入れると自動で保存されます。",e("br",{key:"1"}),
        "小計＝報酬金額＋育成給＋調整額（「＋」を押すと、金額と何の調整かを入れられます）、消費税＝小計×10％（1円未満切り上げ）、合計＝小計＋消費税です。全員分を入れたら「確定」を押します（確定後は直せません。解除はオーナーのみ）。",e("br",{key:"2"}),
        "「＋ 内訳」を押すと、au光・NURO光などの項目を選んで件数を入れられます（「保存する」で保存。件数は金額の計算には使いません）。",e("br",{key:"3"}),
        "右の",tag("📑 報酬一覧"),"は見るだけの画面です。「1か月」は全員の内訳（項目ごとの件数）と金額、「1年」はメンバーごと・月ごとの合計（消費税込み）が並びます。「📄 PDFで出力」を押すと印刷の画面が開き、「送信先」で「PDFに保存」を選ぶとPDFになります。",e("br",{key:"4"}),
@@ -1473,6 +1473,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
     isOwner&&qa("オーナーの一部だけに見せるタブ（実績と給与の差額）",
       [tag("👥 従業員設定"),"でオーナーの「詳細・編集 ›」を押し、「表示するタブ」の「🔐 オーナー専用」にチェックを付けると、そのオーナーにだけ「🔐 オーナー専用」のタブが出ます。",e("br",{key:"1"}),
        "最初の1人が付いた後は、このチェックを変えられるのは、今そのタブを見られるオーナーだけです。",e("br",{key:"2"}),
+       "このタブに出したくない人は、",tag("💼 クリエイティブ報酬"),"でその人の「✏ 編集」を押し、「🔐 オーナー専用に出さない」にチェックを付けます（このチェックは、タブを見られるオーナーにだけ出ます）。",e("br",{key:"2b"}),
        "タブでは、従業員とクリエイティブ報酬のメンバーに同じ氏名の人がいるとき、実績（報酬金額＋育成給＋調整額・税抜）− 給与額（交通費なし）＋調整額＝差額 が見られます。調整額は「＋」を押すと、金額と何の調整かを入れられます（クリエイティブ報酬の調整額とは別です）。人を選ぶと、1年分が月ごとに並びます。"]),
 
     isOwner&&qa("社宅費を計算する（オーナー）",
@@ -2798,6 +2799,8 @@ function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,s
   useEffect(()=>{ if(currentUser.passHash==null)setShowPinChange(true); },[currentUser.passHash]);
   const [showHelp,setShowHelp]=useState(false);
   const [crMonth,setCrMonth]=useState(null);
+
+  const crDefaultMonth=addMonths(todayNow.slice(0,7),-1);
   const [selectedStore,setSelectedStore]=useState(currentUser.store||"");
   const allStores=ALL_STORES;
 
@@ -3388,11 +3391,11 @@ function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,s
 
       activeTab==="shataku"&&showShatakuTab&&e(ShatakuTab,{uid:currentUser.id,selectedMonth,showToast,onChanged:onShatakuChanged}),
 
-      activeTab==="creative"&&showCreativeTab&&e(CreativeTab,{currentUser,selectedMonth:crMonth||selectedMonth,showToast,onMonth:setCrMonth}),
+      activeTab==="creative"&&showCreativeTab&&e(CreativeTab,{currentUser,selectedMonth:crMonth||crDefaultMonth,showToast,onMonth:setCrMonth}),
 
-      activeTab==="crlist"&&showCreativeTab&&e(CreativeListTab,{uid:currentUser.id,selectedMonth:crMonth||selectedMonth,onMonth:setCrMonth}),
+      activeTab==="crlist"&&showCreativeTab&&e(CreativeListTab,{uid:currentUser.id,selectedMonth:crMonth||crDefaultMonth,onMonth:setCrMonth}),
 
-      activeTab==="crowner"&&showOwnerTab&&e(OwnerTab,{uid:currentUser.id,selectedMonth:crMonth||selectedMonth,onMonth:setCrMonth,staff:[...employees,...admins],records,getMonthlySummary,showToast})
+      activeTab==="crowner"&&showOwnerTab&&e(OwnerTab,{uid:currentUser.id,selectedMonth:crMonth||crDefaultMonth,onMonth:setCrMonth,staff:[...employees,...admins],records,getMonthlySummary,showToast})
     ),
     onMine&&e("div",{style:{marginTop:16},className:"no-print"},e("button",{className:"btn btn-outline",onClick:()=>window.print()},L("🖨 月次一覧を印刷","🖨 Print Monthly",isBi))),
     showKintai&&e(PrintSummary,{summary,selectedMonth,isAdmin:canSeePay,shataku:showShatakuTab&&shatakuShares?shatakuShares[currentUser.id]:null})
@@ -3945,7 +3948,8 @@ function OwnerTab({uid,selectedMonth,onMonth,staff,records,getMonthlySummary,sho
   const r=st.key===year?st.r:null;
   const nz=s=>String(s||"").replace(/[\s\u3000]/g,"");
   const both=[],none=[],dup=[];
-  (r?r.members||[]:[]).forEach(m=>{const hit=staff.filter(p=>nz(p.name)===nz(m.name));if(hit.length===1)both.push({m,p:hit[0]});else (hit.length?dup:none).push(m.name);});
+
+  (r?(r.members||[]).filter(m=>!m.noOwner):[]).forEach(m=>{const hit=staff.filter(p=>nz(p.name)===nz(m.name));if(hit.length===1)both.push({m,p:hit[0]});else (hit.length?dup:none).push(m.name);});
   const sel=both.find(x=>x.m.id===who)||both[0]||null;
   const cellOf=(m,p,mm)=>{
     const a=((r.cells||{})[String(m.id)]||{})[mm]||{};
@@ -4243,7 +4247,7 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
     if(!String(mb.name||"").trim()){appNotice("氏名を入れてください");return;}
     if(mb.start&&mb.end&&mb.start>mb.end){appNotice("開始月が終了月より後になっています");return;}
     setBusy(true);
-    const r=await gasPost("saveCreativeMember",{month,member:{id:mb.id,name:String(mb.name).trim(),work:String(mb.work||"").trim(),end:mb.end||"",start:mb.start||""}});
+    const r=await gasPost("saveCreativeMember",{month,member:{id:mb.id,name:String(mb.name).trim(),work:String(mb.work||"").trim(),end:mb.end||"",start:mb.start||"",...(ownerHide?{noOwner:!!mb.noOwner}:{})}});
     setBusy(false);
     if(!r||r.success===false){showToast(r&&r.refused?refusalText(r.error):"保存できませんでした。通信環境を確認してもう一度お試しください。","warning");return;}
     crCacheReset(uid);
@@ -4254,7 +4258,7 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
   const closeEditing=async()=>{
     if(busy||!editing)return;
     const o=editing.orig||{};
-    if(["name","work","start","end"].some(k=>String(editing[k]||"")!==String(o[k]||""))&&!(await appConfirm(DISCARD_MSG,{ok:"保存せずに閉じる",cancelLabel:"編集に戻る"})))return;
+    if((["name","work","start","end"].some(k=>String(editing[k]||"")!==String(o[k]||""))||!!editing.noOwner!==!!o.noOwner)&&!(await appConfirm(DISCARD_MSG,{ok:"保存せずに閉じる",cancelLabel:"編集に戻る"})))return;
     setEditing(null);
   };
   const openEditing=o=>setEditing({...o,orig:o});
@@ -4290,6 +4294,8 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
   const yen=crYen;
   const list=(data&&data.members)||[];
   const R={textAlign:"right"};
+
+  const ownerHide=!!(data&&data.ownerHide);
   const adjNote=!!(data&&data.adjNote);
   let sPay=0,sTrain=0,sAdj=0,sSub=0,sTax=0,sCnt=0;
   const rows=list.map(m=>{
@@ -4301,8 +4307,10 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
     const span=[m.start&&"開始："+monthLabelJa(m.start),m.end&&"終了："+monthLabelJa(m.end)].filter(Boolean);
     return e("tr",{key:m.id,"data-testid":"cr-row"},
       e("td",{className:"nm",style:{textAlign:"left"}},e("b",null,m.name),
-        canEdit&&e("button",{type:"button","data-testid":"cr-edit",onClick:()=>openEditing({id:m.id,name:m.name,work:m.work||"",start:m.start||"",end:m.end||""}),style:{marginLeft:6,fontSize:11,border:"none",background:"none",color:"#2563eb",cursor:"pointer",fontFamily:"inherit"}},"✏ 編集"),
+        canEdit&&e("button",{type:"button","data-testid":"cr-edit",onClick:()=>openEditing({id:m.id,name:m.name,work:m.work||"",start:m.start||"",end:m.end||"",noOwner:!!m.noOwner}),style:{marginLeft:6,fontSize:11,border:"none",background:"none",color:"#2563eb",cursor:"pointer",fontFamily:"inherit"}},"✏ 編集"),
+        ownerHide&&m.noOwner&&e("div",{"data-testid":"cr-noowner",style:{fontSize:11,color:"#7c3aed"}},"🔐 オーナー専用に出さない"),
         span.length>0&&e("div",{style:{fontSize:11,color:m.end?"#b91c1c":"#64748b"}},span.map((t,i)=>e("span",{key:i,style:{display:"inline-block"}},t+(i<span.length-1?"・":""))))),
+      e("td",{"data-testid":"cr-total",style:{...R,fontWeight:700,color:"#1d4ed8"}},yen(sub+t)),
       details&&(()=>{
         const o=details[String(m.id)]||{},ks=crItemKeys(o),cnt=ks.reduce((a,k)=>a+o[k],0);sCnt+=cnt;
         return e("td",{"data-testid":"cr-detail",style:{textAlign:"left",maxWidth:230}},
@@ -4312,8 +4320,7 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
       e("td",{style:R},inp("pay")),e("td",{style:R},inp("train")),
       adjNote&&e("td",{style:{textAlign:"right"}},e(AdjCell,{tid:"cr-adj",adj:v.adj,note:v.note,disabled:busy,onOpen:canEdit?()=>setAdjEdit({id:m.id,name:m.name}):null})),
       e("td",{"data-testid":"cr-sub",style:{...R,background:"#fafafa"}},yen(sub)),
-      e("td",{"data-testid":"cr-tax",style:{...R,background:"#fafafa"}},yen(t)),
-      e("td",{"data-testid":"cr-total",style:{...R,fontWeight:700,color:"#1d4ed8"}},yen(sub+t)));
+      e("td",{"data-testid":"cr-tax",style:{...R,background:"#fafafa"}},yen(t)));
   });
   const hasBad=Object.keys(bad).length>0;
   const badNote=hasBad&&status!=="saving"&&status!=="error";
@@ -4340,10 +4347,10 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
     data&&e("div",{className:"cr-scroll","data-testid":"cr-scroll"},
       e("table",{className:"table cr-tbl",style:{fontSize:13,minWidth:"calc("+((details?760:620)+(adjNote?100:0))+"px + var(--cr-nm-extra,0px))"}},
 
-        e("thead",null,e("tr",null,["氏名",...(details?["内訳"]:[]),"報酬金額","育成給",...(adjNote?["調整額"]:[]),"小計","消費税10%","合計"].map((h,i)=>e("th",{key:h,style:i&&h!=="内訳"?R:undefined},h)))),
+        e("thead",null,e("tr",null,["氏名","合計",...(details?["内訳"]:[]),"報酬金額","育成給",...(adjNote?["調整額"]:[]),"小計","消費税10%"].map((h,i)=>e("th",{key:h,style:i&&h!=="内訳"?R:undefined},h)))),
         e("tbody",null,rows.length?rows:e("tr",null,e("td",{colSpan:(details?7:6)+(adjNote?1:0),style:{textAlign:"center",color:"#64748b"}},"メンバーがまだいません"))),
         e("tfoot",null,e("tr",{"data-testid":"cr-sum",style:{background:"#eff6ff",fontWeight:700}},
-          e("td",{className:"nm",style:{textAlign:"left"}},"合計（"+list.length+"名）"),details&&e("td",{"data-testid":"cr-detail-sum",style:{textAlign:"left"}},sCnt.toLocaleString()+"件"),[sPay,sTrain].map((v,i)=>e("td",{key:"a"+i,style:R},yen(v))),adjNote&&e("td",{"data-testid":"cr-adj-sum",style:R},yen(sAdj)),[sSub,sTax,sSub+sTax].map((v,i)=>e("td",{key:"b"+i,style:R},yen(v))))))),
+          e("td",{className:"nm",style:{textAlign:"left"}},"合計（"+list.length+"名）"),e("td",{"data-testid":"cr-total-sum",style:R},yen(sSub+sTax)),details&&e("td",{"data-testid":"cr-detail-sum",style:{textAlign:"left"}},sCnt.toLocaleString()+"件"),[sPay,sTrain].map((v,i)=>e("td",{key:"a"+i,style:R},yen(v))),adjNote&&e("td",{"data-testid":"cr-adj-sum",style:R},yen(sAdj)),[sSub,sTax].map((v,i)=>e("td",{key:"b"+i,style:R},yen(v))))))),
     e("p",{style:{fontSize:11,color:"#64748b",marginTop:8,lineHeight:1.7}},"小計＝報酬金額＋育成給"+(adjNote?"＋調整額":"")+"／消費税＝小計×10％（1円未満切り上げ）／合計＝小計＋消費税。",
       canEdit?"金額は入力すると自動で保存されます（1人 9,999,999円まで）。全員分を入れ終わったら「確定」を押してください。":closed?"確定済みの月は直せません。":""),
     adjEdit&&e(AdjModal,{title:adjEdit.name,sub:monthLabelJa(month)+"分、"+crPayLabel(month),adj:(vals[String(adjEdit.id)]||{}).adj,note:(vals[String(adjEdit.id)]||{}).note,onSave:saveAdj,onClose:()=>setAdjEdit(null)}),
@@ -4380,6 +4387,10 @@ function CreativeTab({currentUser,selectedMonth,showToast,onMonth}){
           e("div",null,e("label",{style:ml},"終了月（任意）"),
             e("input",{type:"month",className:"input-field","data-testid":"cr-m-end",value:editing.end,style:{minWidth:0,width:"100%"},onChange:ev=>setEditing(x=>({...x,end:ev.target.value}))}))),
         e("div",{style:{fontSize:11,color:"#64748b",marginTop:4,lineHeight:1.6}},"開始月から終了月までの表に出ます（その前後の月には出ません。過去の金額は残ります）。開始月が空欄＝最初から、終了月が空欄＝続けている。メンバーはアプリにログインしません。"),
+
+        ownerHide&&e("label",{"data-testid":"cr-m-noowner-row",style:{display:"flex",alignItems:"flex-start",gap:8,marginTop:12,padding:"8px 10px",background:"#f5f3ff",border:"1px solid #ddd6fe",borderRadius:8,fontSize:13,cursor:"pointer"}},
+          e("input",{type:"checkbox","data-testid":"cr-m-noowner",checked:!!editing.noOwner,disabled:busy,style:{marginTop:3},onChange:ev=>{const c=ev.target.checked;setEditing(x=>({...x,noOwner:c}));}}),
+          e("span",null,e("b",null,"🔐 オーナー専用に出さない"),e("br"),e("span",{style:{fontSize:11,color:"#64748b"}},"チェックすると、「🔐 オーナー専用」のタブにこの人を出しません。クリエイティブ報酬・報酬一覧には今までどおり出ます。"))),
         e("div",{style:{display:"flex",gap:8,justifyContent:"flex-end",marginTop:14}},
           e("button",{className:"btn btn-outline",disabled:busy,onClick:()=>setEditing(null)},"やめる"),
           e("button",{className:"btn btn-primary","data-testid":"cr-m-save",disabled:busy,onClick:saveMember},busy?"保存中…":editing.id?"保存する":"追加する"))))
