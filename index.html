@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0KHU0YH6FdIOqJBp6Oxl+4dzs6nASBeJdUsbPUJZB7o=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mfMSDo2RIYkNk2MPR2ui5Qk1wnrMD+5dZL76s5kzts0=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -1585,7 +1585,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
           e("td",null,c.ok?"OK":c.refused?"ルールで拒否":"失敗")
         )))
       ),
-    box("info","目安：最初の読み込み（loadAll）は3〜6秒、タブの中身を裏でまとめて読む通信（getTabs）は3〜7秒、そのほかの通信は1〜5秒です。10秒以上が続く場合や、「失敗」が多い場合は、この画面の内容をそのままClaudeに伝えてください。")
+    box("info","目安：最初の読み込み（loadAll）は3〜6秒、タブの中身を裏でまとめて読む通信（getTabs）は3〜8秒、そのほかの通信は1〜5秒です。10秒以上が続く場合や、「失敗」が多い場合は、この画面の内容をそのままClaudeに伝えてください。")
   );
   return e("div",{onClick:onClose,style:{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",
     zIndex:900,display:"flex",alignItems:"flex-end",justifyContent:"center"}},
@@ -3113,7 +3113,7 @@ function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,s
   const inCreative=activeTab==="creative"||activeTab==="crlist"||activeTab==="crowner";
   useEffect(()=>{ if(!inCreative)setCrMonth(null); },[inCreative]);
 
-  const ownerPreYear=showOwnerTab&&(activeTab==="creative"||activeTab==="crlist")?(crMonth||crDefaultMonth).slice(0,4):"";
+  const ownerPreYear=showOwnerTab?(crMonth||crDefaultMonth).slice(0,4):"";
   useEffect(()=>{
     if(!ownerPreYear||!authToken)return;
     const need=ownerOldNeed(ownerPreYear),map=ownerOldOf(currentUser.id);
@@ -3426,14 +3426,14 @@ function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,s
   );
 }
 
-const TAB_FRESH_MS=10000;
+const TAB_FRESH_MS=60000;
 const tabCache={uid:null,back:new Map(),sh:new Map(),cr:new Map(),cy:new Map(),ver:{back:0,sh:0,cr:0,cy:0}};
 function tabCacheOf(uid,kind){
   if(tabCache.uid!==uid){tabCache.uid=uid;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.cy=new Map();}
   return tabCache[kind];
 }
 function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.cy=new Map();tabCache.ver.back++;tabCache.ver.sh++;tabCache.ver.cr++;tabCache.ver.cy++;tabBulk=null;ownerOldClear();}
-function tabCacheStale(){[tabCache.back,tabCache.sh,tabCache.cr,tabCache.cy].forEach(m=>m.forEach(c=>{c.at=0;}));}
+function tabCacheStale(){[tabCache.back,tabCache.sh,tabCache.cr,tabCache.cy].forEach(m=>m.forEach(c=>{c.at=0;}));ownerOld.m.forEach(c=>{c.at=0;});}
 const tabCacheFresh=c=>!!c&&(Date.now()-c.at)<TAB_FRESH_MS;
 
 const tabSame=(a,b)=>{const t=x=>JSON.stringify({...x,ms:0});return t(a)===t(b);};
@@ -3543,6 +3543,12 @@ function ownerOldFetch(uid,need){
   })();
   ownerOld.p=p;ownerOld.pk=k;
   return p;
+}
+
+function ownerOldPre(cu,tabs){
+  if(!cu||cu.role!=="superadmin"||!Array.isArray(tabs)||!tabs.includes("crowner")||!authToken)return;
+  const need=ownerOldNeed(addMonths(monthKeyOf(new Date()),-1).slice(0,4)),map=ownerOldOf(cu.id);
+  if(need.length&&!need.every(m=>map.has(m)&&(Date.now()-map.get(m).at)<TAB_FRESH_MS))ownerOldFetch(cu.id,need).catch(()=>{});
 }
 
 function tabCacheTake(uid,kind,month,r,t0,ver0){
@@ -5779,9 +5785,12 @@ function App(){
         const shPrintFromCache=uid0=>{const cu2=currentUserRef.current;if(cu2&&cu2.id===uid0&&cu2.role==="superadmin"&&tabMonth===selMonthRef.current&&tabCacheFresh(tabCacheOf(uid0,"sh").get(tabMonth)))loadShPrint(tabMonth,"cache");};
         const startBulk=()=>{
           const cu=currentUserRef.current;
-          if(!cu||tabBulkOld||!authToken)return null;
+          if(!cu||!authToken)return null;
           const at=appTabsRef.current;
-          const plan=tabBulkPlan(cu,(at&&at.uid===cu.id&&Array.isArray(at.tabs))?at.tabs:tabsOfUI(cu),tabMonth);
+          const tabsNow=(at&&at.uid===cu.id&&Array.isArray(at.tabs))?at.tabs:tabsOfUI(cu);
+          ownerOldPre(cu,tabsNow);
+          if(tabBulkOld)return null;
+          const plan=tabBulkPlan(cu,tabsNow,tabMonth);
           if(!plan)return null;
           const b=tabBulkFetch(cu.id,plan);
           b.p.then(res=>{
