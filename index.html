@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rQQ/n3an1fhCY8UN3Me5aP4rxcp4mBOY/HPKLq6xJnk=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0KHU0YH6FdIOqJBp6Oxl+4dzs6nASBeJdUsbPUJZB7o=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -1466,7 +1466,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
        "一番下に「この店舗の合計」「全店舗の合計」（2店舗以上でバックがある人は店舗ごとの内訳つき）「報酬」（全店舗の合計の10％・1円未満切り上げ）が出ます。",e("br",{key:"3"}),
        "バック対象者は、オーナーが",tag("👥 従業員設定"),"の「お酒バック」の欄で決めます（「対象」にチェック → バック対象店舗を選ぶ。複数選べます）。",e("br",{key:"4"}),
        "確定した店舗の分は書き換えられません（解除はオーナーのみ）。「⚠ 保存できませんでした」と出たら、電波の良い所で「もう一度保存」を押してください。",e("br",{key:"5"}),
-       "一度開いた月は、次に開いたときにすぐ表示されます。「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています（ほかの人が入れた金額は、確認が終わると表示されます）。"]),
+       "選んでいる月とその前の月の分は、画面を開いたときに裏で先に読んでおくので、タブを開くとすぐ表示されます。一度開いた月も、次に開いたときにすぐ表示されます。「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています（ほかの人が入れた金額は、確認が終わると表示されます）。"]),
 
     qa("お酒バックを確定する（担当店長・オーナー）",
       [tag("🍶 お酒バック計算"),"で月と店舗を選び、全部の日を入れ終わったら「✔ この店舗の○月分を確定」を押します。確定すると金額は直せなくなります（解除はオーナーのみ）。",e("br",{key:"1"}),
@@ -1499,7 +1499,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
        "1円未満の端数は、項目ごとに翌月の「前月からの繰越」へ自動で入ります（手では書き換えられません）。新しい月を開くと、家賃・ネット代は前の月の金額が入ります。",e("br",{key:"4"}),
        "「この月を確定」で、その月の入居者と金額が固定されます。前の月から順に確定します。直すときは「この月から最新まで確定を外す」→ 直す →「この月から最新まで確定する」。",e("br",{key:"5"}),
        "社宅に入居している人の月次一覧を印刷すると、一番下に社宅費（1人あたり）が出ます。",e("br",{key:"6"}),
-       "一度開いた月は、次に開いたときにすぐ表示されます（「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています）。",e("br",{key:"7"}),
+       "選んでいる月とその前の月の分は、画面を開いたときに裏で先に読んでおくので、タブを開くとすぐ表示されます。一度開いた月も、次に開いたときにすぐ表示されます（「最新を確認しています…」と出ている間は、裏で最新の内容を確かめています）。",e("br",{key:"7"}),
        "確定済みの月より前の月には、あとから入力・確定できません（「入力できません」と出ます）。さかのぼって入れるときは、先にあとの月の確定を外してください。"]),
 
     h(4,"集計を確認・印刷する"),
@@ -1585,7 +1585,7 @@ function HelpModal({isAdmin,isOwner,onClose}){
           e("td",null,c.ok?"OK":c.refused?"ルールで拒否":"失敗")
         )))
       ),
-    box("info","目安：最初の読み込み（loadAll）は5〜6秒、そのほかの通信は1〜4秒です。10秒以上が続く場合や、「失敗」が多い場合は、この画面の内容をそのままClaudeに伝えてください。")
+    box("info","目安：最初の読み込み（loadAll）は3〜6秒、タブの中身を裏でまとめて読む通信（getTabs）は3〜7秒、そのほかの通信は1〜5秒です。10秒以上が続く場合や、「失敗」が多い場合は、この画面の内容をそのままClaudeに伝えてください。")
   );
   return e("div",{onClick:onClose,style:{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",
     zIndex:900,display:"flex",alignItems:"flex-end",justifyContent:"center"}},
@@ -3113,6 +3113,13 @@ function EmployeeView({currentUser,setCurrentUser,records,setRecords,getRecord,s
   const inCreative=activeTab==="creative"||activeTab==="crlist"||activeTab==="crowner";
   useEffect(()=>{ if(!inCreative)setCrMonth(null); },[inCreative]);
 
+  const ownerPreYear=showOwnerTab&&(activeTab==="creative"||activeTab==="crlist")?(crMonth||crDefaultMonth).slice(0,4):"";
+  useEffect(()=>{
+    if(!ownerPreYear||!authToken)return;
+    const need=ownerOldNeed(ownerPreYear),map=ownerOldOf(currentUser.id);
+    if(need.length&&!need.every(m=>map.has(m)))ownerOldFetch(currentUser.id,need).catch(()=>{});
+  },[ownerPreYear,currentUser.id]);
+
   const tabKeys=tabs.map(t=>t[0]).join(",");
   useEffect(()=>{ if(tabs.length&&!tabs.some(t=>t[0]===activeTab))setActiveTab(tabs[0][0]); },[tabKeys,activeTab]);
 
@@ -3425,7 +3432,7 @@ function tabCacheOf(uid,kind){
   if(tabCache.uid!==uid){tabCache.uid=uid;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.cy=new Map();}
   return tabCache[kind];
 }
-function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.cy=new Map();tabCache.ver.back++;tabCache.ver.sh++;tabCache.ver.cr++;tabCache.ver.cy++;}
+function tabCacheClear(){tabCache.uid=null;tabCache.back=new Map();tabCache.sh=new Map();tabCache.cr=new Map();tabCache.cy=new Map();tabCache.ver.back++;tabCache.ver.sh++;tabCache.ver.cr++;tabCache.ver.cy++;tabBulk=null;ownerOldClear();}
 function tabCacheStale(){[tabCache.back,tabCache.sh,tabCache.cr,tabCache.cy].forEach(m=>m.forEach(c=>{c.at=0;}));}
 const tabCacheFresh=c=>!!c&&(Date.now()-c.at)<TAB_FRESH_MS;
 
@@ -3435,7 +3442,20 @@ const tabFlushing={back:null,sh:null,cr:null};
 
 const TAB_GET={back:"getBacks",sh:"getShataku",cr:"getCreative",cy:"getCreativeYear"};
 const tabInflight={};
+
 function tabFetch(uid,kind,month,fresh){
+  const b=tabBulk;
+  if(!fresh&&b&&b.uid===uid&&b.keys.has(kind+"|"+month)&&!tabInflight[uid+"|"+kind+"|"+month]){
+    return (async()=>{
+      try{await b.p;}catch{}
+      const c=tabCache.uid===uid?tabCache[kind].get(month):null;
+      if(c&&c.got===b.t0)return {r:c.r,t0:b.t0};
+      return tabFetchOne(uid,kind,month,false);
+    })();
+  }
+  return tabFetchOne(uid,kind,month,fresh);
+}
+function tabFetchOne(uid,kind,month,fresh){
   const key=uid+"|"+kind+"|"+month;
   if(!fresh&&tabInflight[key])return tabInflight[key];
   tabCacheOf(uid,kind);
@@ -3453,6 +3473,75 @@ function tabFetch(uid,kind,month,fresh){
     }finally{if(tabInflight[key]===p)delete tabInflight[key];}
   })();
   tabInflight[key]=p;
+  return p;
+}
+
+let tabBulk=null;
+let tabBulkOld=false;
+const TAB_BULK_KINDS=["back","sh","cr","cy"];
+
+function tabBulkPlan(cu,tabs,selMonth){
+  const has=k=>Array.isArray(tabs)&&tabs.includes(k);
+  const prev=addMonths(selMonth,-1),crM=addMonths(monthKeyOf(new Date()),-1);
+  const plan={back:[],sh:[],cr:[],cy:[]};
+  if(cu.role!=="employee"&&has("back"))plan.back=[selMonth,prev];
+  if(cu.role==="superadmin"&&has("shataku"))plan.sh=[selMonth,prev];
+  if(has("creative"))plan.cr=[crM];
+  if(has("creative")||(cu.role==="superadmin"&&has("crowner")))plan.cy=[crM.slice(0,4)];
+  return TAB_BULK_KINDS.some(k=>plan[k].length)?plan:null;
+}
+function tabBulkFetch(uid,plan){
+  const keys=new Set();
+  TAB_BULK_KINDS.forEach(k=>plan[k].forEach(m=>keys.add(k+"|"+m)));
+
+  if(tabBulk&&tabBulk.uid===uid&&[...keys].every(k=>tabBulk.keys.has(k)))return tabBulk;
+  tabCacheOf(uid,"back");
+  const t0=Date.now(),ver0={...tabCache.ver};
+  const b={uid,keys,t0,p:null};
+  b.p=(async()=>{
+    try{
+      const q={roster:1};
+      TAB_BULK_KINDS.forEach(k=>{ if(plan[k].length)q[k]=plan[k].join(","); });
+      const r=await gasGet("getTabs",q);
+      if(r&&r.success===false&&/不明なaction/.test(String(r.error||""))){tabBulkOld=true;return {old:true};}
+      if(!r||r.success===false||tabCache.uid!==uid)return {ok:false};
+      const put=(kind,src)=>Object.entries(src||{}).forEach(([m,x])=>{
+        if(!x||x.success===false||!keys.has(kind+"|"+m))return;
+
+        const cache=tabCache[kind];
+        if(tabCache.ver[kind]===ver0[kind])cache.set(m,{r:x,at:Date.now(),got:t0});
+        else{const c=cache.get(m);if(c)c.at=0;}
+      });
+      put("back",r.backs);put("sh",r.shataku);put("cr",r.creative);put("cy",r.creativeYear);
+      return {ok:true};
+    }catch{return {ok:false};}
+    finally{ if(tabBulk===b)tabBulk=null; }
+  })();
+  tabBulk=b;
+  return b;
+}
+
+const ownerOld={uid:null,m:new Map(),p:null,pk:""};
+function ownerOldOf(uid){ if(ownerOld.uid!==uid){ownerOld.uid=uid;ownerOld.m=new Map();ownerOld.p=null;ownerOld.pk="";} return ownerOld.m; }
+function ownerOldClear(){ownerOld.uid=null;ownerOld.m=new Map();ownerOld.p=null;ownerOld.pk="";}
+
+function ownerOldNeed(year){const nowM=monthKeyOf(new Date());return Array.from({length:12},(_,i)=>year+"-"+String(i+1).padStart(2,"0")).filter(m=>m<=nowM&&!inLoadedRange(m));}
+
+function ownerOldFetch(uid,need){
+  const map=ownerOldOf(uid),k=need.join(",");
+  if(ownerOld.p&&ownerOld.pk===k)return ownerOld.p;
+  const p=(async()=>{
+    try{
+      const rec=await gasGet("getRecords",{months:k});
+      if(!rec||rec.success===false||!Array.isArray(rec.data)||ownerOld.uid!==uid)return false;
+      const by={};need.forEach(m=>{by[m]={};});
+      rec.data.forEach(x=>{const m=String((x&&x.date)||"").slice(0,7),id=Number(x&&x.empId);if(by[m]&&Number.isFinite(id))(by[m][id]=by[m][id]||{})[x.date]={...x,empId:id};});
+      const at=Date.now();need.forEach(m=>map.set(m,{recs:by[m],at}));
+      return true;
+    }catch{return false;}
+    finally{ if(ownerOld.p===p){ownerOld.p=null;ownerOld.pk="";} }
+  })();
+  ownerOld.p=p;ownerOld.pk=k;
   return p;
 }
 
@@ -3939,27 +4028,33 @@ function OwnerTab({uid,selectedMonth,onMonth,staff,records,getMonthlySummary,sho
   const [year,setYear]=useState((selectedMonth||monthKeyOf(new Date())).slice(0,4));
   const [who,setWho]=useState(null);
   const [st,setSt]=useState({key:null,r:null,err:""});
-  const old=useRef({});
+  const oldMap=ownerOldOf(uid);
   const seq=useRef(0),alive=useRef(true);
   const nowM=monthKeyOf(new Date()),months=Array.from({length:12},(_,i)=>year+"-"+String(i+1).padStart(2,"0"));
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   const load=async()=>{
     const my=++seq.current;
     const ok=()=>alive.current&&my===seq.current;
-    setSt({key:null,r:null,err:""});
-    if(tabFlushing.cr){try{await tabFlushing.cr;}catch{}}
+
+    if(tabFlushing.cr){setSt({key:null,r:null,err:"",ref:false});try{await tabFlushing.cr;}catch{}}
     if(!ok())return;
-    const need=months.filter(m=>m<=nowM&&!inLoadedRange(m));
+    const need=ownerOldNeed(year),map=ownerOldOf(uid);
     const c=tabCacheOf(uid,"cy").get(year);
-    const [f,rec]=await Promise.all([tabCacheFresh(c)?{r:c.r}:tabFetch(uid,"cy",year,false),need.length?gasGet("getRecords",{months:need.join(",")}):null]);
+
+    const have=!!c&&need.every(m=>map.has(m));
+    const oldFresh=need.every(m=>map.has(m)&&(Date.now()-map.get(m).at)<TAB_FRESH_MS);
+    if(have){
+      setSt({key:year,r:c.r,err:"",ref:!(tabCacheFresh(c)&&oldFresh)});
+      if(tabCacheFresh(c)&&oldFresh)return;
+    }else setSt({key:null,r:null,err:"",ref:false});
+    const [f,rec]=await Promise.all([tabCacheFresh(c)?{r:c.r}:tabFetch(uid,"cy",year,false),(need.length&&!oldFresh)?ownerOldFetch(uid,need):true]);
     if(!ok())return;
     const r=f.r;
-    if(!r||r.success===false||(need.length&&(!rec||rec.success===false||!Array.isArray(rec.data)))){
-      setSt({key:null,r:null,err:r&&/不明なaction/.test(r.error||"")?"GAS（データ保存側のプログラム）を新しくすると見られます。":r&&r.refused?String(r.error):"読み込めませんでした。通信環境を確認して、もう一度お試しください。"});return;
+    if(!r||r.success===false||!rec){
+      if(have){setSt(x=>x.key===year?{...x,ref:false}:x);return;}
+      setSt({key:null,r:null,err:r&&/不明なaction/.test(r.error||"")?"GAS（データ保存側のプログラム）を新しくすると見られます。":r&&r.refused?String(r.error):"読み込めませんでした。通信環境を確認して、もう一度お試しください。",ref:false});return;
     }
-    need.forEach(m=>{old.current[m]={};});
-    if(rec)rec.data.forEach(x=>{const m=String((x&&x.date)||"").slice(0,7),id=Number(x&&x.empId);if(old.current[m]&&Number.isFinite(id))(old.current[m][id]=old.current[m][id]||{})[x.date]={...x,empId:id};});
-    setSt({key:year,r,err:""});
+    setSt({key:year,r,err:"",ref:false});
   };
   useEffect(()=>{load();},[year]);
   const r=st.key===year?st.r:null;
@@ -3971,7 +4066,7 @@ function OwnerTab({uid,selectedMonth,onMonth,staff,records,getMonthlySummary,sho
   const sel=both.find(x=>x.m.id===who)||both[0]||null;
   const cellOf=(m,p,mm)=>{
     const a=((r.cells||{})[String(m.id)]||{})[mm]||{};
-    const s=mm<=nowM?getMonthlySummary(p.id,mm,inLoadedRange(mm)?records:(old.current[mm]||{})):null;
+    const s=mm<=nowM?getMonthlySummary(p.id,mm,inLoadedRange(mm)?records:((oldMap.get(mm)||{}).recs||{})):null;
     const o=((r.ownerAdj||{})[String(m.id)]||{})[mm]||{},adj=Number(o.adj)||0;
     const res=(Number(a.pay)||0)+(Number(a.train)||0)+(Number(a.adj)||0),sal=s?s.totalPay:0;
     return {res,sal,adj,note:o.note||"",diff:res-sal+adj,wait:s?s.days.filter(d=>effStatus(d)==="submitted"||effStatus(d)==="rejected").length:0};
@@ -4012,7 +4107,8 @@ function OwnerTab({uid,selectedMonth,onMonth,staff,records,getMonthlySummary,sho
       both.length>0&&e("select",{className:"input-field","data-testid":"ow-who","aria-label":"人を選ぶ",value:String(sel.m.id),onChange:ev=>setWho(Number(ev.target.value)),style:{width:"auto",minWidth:170,padding:"7px 12px",fontWeight:700}},both.map(({m})=>e("option",{key:m.id,value:String(m.id)},m.name))),
       e("button",{className:"btn btn-outline","data-testid":"ow-prev",style:btn,onClick:()=>move(-1)},"◀ 前年"),
       e("b",{"data-testid":"ow-title",style:{fontSize:18,color:"#1e3a5f"}},year+"年"),
-      e("button",{className:"btn btn-outline","data-testid":"ow-next",style:btn,onClick:()=>move(1)},"翌年 ▶")),
+      e("button",{className:"btn btn-outline","data-testid":"ow-next",style:btn,onClick:()=>move(1)},"翌年 ▶"),
+      st.ref&&r&&e("span",{"data-testid":"ow-refreshing",style:{fontSize:11,color:"#64748b"}},"最新を確認しています…")),
     st.err&&e("div",{"data-testid":"ow-error",style:{background:"#fef2f2",border:"1px solid #fecaca",borderRadius:8,padding:"10px 14px",fontSize:13,color:"#b91c1c",marginBottom:12,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}},st.err,e("button",{className:"btn btn-outline",style:{fontSize:11,padding:"3px 10px"},onClick:load},"もう一度読み込む")),
     !r&&!st.err&&e("div",{"data-testid":"ow-loading",style:{padding:20,textAlign:"center",color:"#64748b",fontSize:13}},"読み込んでいます…"),
     body,
@@ -5555,6 +5651,7 @@ function App(){
   const [backTab,setBackTab]=useState({uid:null,stores:[]});
 
   const [appTabs,setAppTabs]=useState({uid:null,tabs:null});
+  const appTabsRef=useRef(appTabs);appTabsRef.current=appTabs;
 
   const [shHouses,setShHouses]=useState({uid:null,list:[]});
   const [shPrint,setShPrint]=useState({uid:null,month:null,shares:null});
@@ -5677,7 +5774,29 @@ function App(){
         if(extraMonths.size)recParams.months=[...extraMonths].join(",");
 
         const tabMonth=selMonthRef.current,tabVer={...tabCache.ver};
-        recParams.tabMonth=tabMonth;
+        tabCacheStale();
+
+        const shPrintFromCache=uid0=>{const cu2=currentUserRef.current;if(cu2&&cu2.id===uid0&&cu2.role==="superadmin"&&tabMonth===selMonthRef.current&&tabCacheFresh(tabCacheOf(uid0,"sh").get(tabMonth)))loadShPrint(tabMonth,"cache");};
+        const startBulk=()=>{
+          const cu=currentUserRef.current;
+          if(!cu||tabBulkOld||!authToken)return null;
+          const at=appTabsRef.current;
+          const plan=tabBulkPlan(cu,(at&&at.uid===cu.id&&Array.isArray(at.tabs))?at.tabs:tabsOfUI(cu),tabMonth);
+          if(!plan)return null;
+          const b=tabBulkFetch(cu.id,plan);
+          b.p.then(res=>{
+            if(res&&res.old){
+
+              [["back",plan.back[0]],["sh",plan.sh[0]],["cr",plan.cr[0]]].filter(x=>x[1]).forEach(([k,m])=>{tabFetch(cu.id,k,m).then(()=>{ if(k==="sh")shPrintFromCache(cu.id); }).catch(()=>{});});
+              return;
+            }
+            shPrintFromCache(cu.id);
+          });
+          return b;
+        };
+
+        if(tabBulkOld)recParams.tabMonth=tabMonth;
+        let bulk=startBulk();
         recParams.roster=1;
 
         const all=await gasGet("loadAll",recParams);
@@ -5693,7 +5812,7 @@ function App(){
         if(okAll){const cu0=currentUserRef.current;setBackTab({uid:cu0?cu0.id:null,stores:Array.isArray(all.backStores)?all.backStores.map(String):[]});
           setAppTabs({uid:cu0?cu0.id:null,tabs:Array.isArray(all.tabs)?all.tabs.map(String):null});
 
-          tabCacheStale();
+          if(!bulk)bulk=startBulk();
           if(cu0){
             tabCacheTake(cu0.id,"back",tabMonth,all.backs,loadStartedAt,tabVer.back);
             tabCacheTake(cu0.id,"sh",tabMonth,all.shataku,loadStartedAt,tabVer.sh);
