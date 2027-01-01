@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mfMSDo2RIYkNk2MPR2ui5Qk1wnrMD+5dZL76s5kzts0=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8WbqFMGttsGvVlAHpB7LTnaEwrW6dl30QOiG+rRUw7E=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -489,8 +489,8 @@ function setAuthToken(t){
 let onAuthLost=null;
 
 const newReqId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-async function gasCall(action,data,label){
-  const reqId=newReqId();
+async function gasCall(action,data,label,reqId0){
+  const reqId=reqId0||newReqId();
   return withRetry(async()=>{
     const sent=authToken;
     const res=await fetchWithTimeout(GAS_URL,{method:"POST",body:JSON.stringify({action,...data,token:sent||undefined,reqId}),cache:"no-store"});
@@ -511,14 +511,52 @@ const WRITE_CANCELLED_MSG="ログアウトしたため送信しませんでし�
 function writeWaitingCount(){return Math.max(0,writeOutstanding-1);}
 function notifyWriteQueue(){if(onWriteQueueChange){try{onWriteQueueChange(writeWaitingCount());}catch{}}}
 function cancelQueuedWrites(){writeEpoch++;}
+
+const WRITE_BATCH_OK={saveRecord:true,saveBacks:true,saveCreative:true,saveCreativeDetail:true,saveShatakuMonth:true,saveOwnerAdj:true};
+const WRITE_BATCH_MAX=4;
+let writeBatchOld=false;
+const writeQ=[];
+async function sendWriteBatch(group){
+  const items=group.map(g=>({action:g.action,reqId:newReqId(),data:g.data}));
+  const one=it=>gasCall(it.action,it.data,"POST "+it.action,it.reqId);
+  const r=await gasCall("batch",{items},"POST まとめて"+items.length+"件");
+  if(r&&r.success===false&&/不明なaction/.test(String(r.error||""))){
+    writeBatchOld=true;
+    const out=[];
+    for(const it of items)out.push(await one(it));
+    return out;
+  }
+  if(!r||r.success===false||!Array.isArray(r.results)||r.results.length!==items.length)return items.map(()=>r||{success:false,error:"通信に失敗しました"});
+  const out=[];
+  for(let i=0;i<items.length;i++){
+    const x=r.results[i];
+    if(!x)out.push({success:false,error:"通信に失敗しました"});
+    else if(x.success===false&&!x.refused&&!/不明なaction|データが不正/.test(String(x.error||"")))out.push(await one(items[i]));
+    else out.push(x);
+  }
+  return out;
+}
 function gasPost(action,data={}){
   if(GAS_NO_QUEUE[action])return gasCall(action,data,"POST "+action);
   const epoch=writeEpoch;
+  const item={action,data,epoch,done:null};
+  writeQ.push(item);
   writeOutstanding++;notifyWriteQueue();
   const run=async()=>{
     try{
+      if(item.done)return await item.done;
+      const at=writeQ.indexOf(item);
+      if(at>=0)writeQ.splice(at,1);
       if(epoch!==writeEpoch)return {success:false,cancelled:true,error:WRITE_CANCELLED_MSG};
-      return await gasCall(action,data,"POST "+action);
+
+      const group=[item];
+      if(!writeBatchOld&&WRITE_BATCH_OK[action]){
+        while(writeQ.length&&group.length<WRITE_BATCH_MAX&&WRITE_BATCH_OK[writeQ[0].action]&&writeQ[0].epoch===writeEpoch)group.push(writeQ.shift());
+      }
+      if(group.length===1)return await gasCall(action,data,"POST "+action);
+      const p=sendWriteBatch(group).catch(()=>group.map(()=>({success:false,error:"通信に失敗しました"})));
+      group.forEach((g,k)=>{ if(k>0)g.done=p.then(rs=>rs[k]); });
+      return (await p)[0];
     }finally{writeOutstanding--;notifyWriteQueue();}
   };
   const p=writeChain.then(run,run);
@@ -3479,6 +3517,7 @@ function tabFetchOne(uid,kind,month,fresh){
 let tabBulk=null;
 let tabBulkOld=false;
 const TAB_BULK_KINDS=["back","sh","cr","cy"];
+let crSyncReloadAt=0;
 
 function tabBulkPlan(cu,tabs,selMonth){
   const has=k=>Array.isArray(tabs)&&tabs.includes(k);
@@ -3513,7 +3552,8 @@ function tabBulkFetch(uid,plan){
         else{const c=cache.get(m);if(c)c.at=0;}
       });
       put("back",r.backs);put("sh",r.shataku);put("cr",r.creative);put("cy",r.creativeYear);
-      return {ok:true};
+
+      return {ok:true,synced:Object.values(r.creative||{}).some(x=>x&&x.synced===true)};
     }catch{return {ok:false};}
     finally{ if(tabBulk===b)tabBulk=null; }
   })();
@@ -5800,13 +5840,17 @@ function App(){
               return;
             }
             shPrintFromCache(cu.id);
+
+            if(res&&res.synced&&Date.now()-crSyncReloadAt>30000&&reloadFromGAS.current){crSyncReloadAt=Date.now();reloadFromGAS.current();}
           });
           return b;
         };
 
         if(tabBulkOld)recParams.tabMonth=tabMonth;
         let bulk=startBulk();
-        recParams.roster=1;
+
+        const bulkSyncs=!!(bulk&&!tabBulkOld&&[...bulk.keys].some(k=>k.startsWith("cr|")));
+        if(!bulkSyncs)recParams.roster=1;
 
         const all=await gasGet("loadAll",recParams);
         if(!authToken||(all&&all.auth===false))return;
