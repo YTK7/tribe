@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8WbqFMGttsGvVlAHpB7LTnaEwrW6dl30QOiG+rRUw7E=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NjiXhXn580nZI1/j7klimm3fkI/srPnb8RKI0IziQFA=' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>勤怠管理システム</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" integrity="sha384-tMH8h3BGESGckSAVGZ82T9n90ztNXxvdwvdM6UoR56cYcf+0iGXBliJ29D+wZ/x8" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" integrity="sha384-bm7MnzvK++ykSwVJ2tynSE5TRdN+xL418osEVF2DE/L/gfWHj91J2Sphe582B1Bh" crossorigin="anonymous"></script>
@@ -1592,7 +1592,8 @@ function HelpModal({isAdmin,isOwner,onClose}){
          "日額や「支給する／しない」を変えて保存するときは、",e("b",{key:"5"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。選んだ月より前の月は変わりません。月締め済みの月も選べます。",e("br",{key:"6"}),
          "交通費の支給は2026年10月分からです（それより前の月には出ません）。"]),
       qa("時給が変わった",["従業員設定の「詳細・編集 ›」から変更します。保存するとき「何月分から」を選ぶと、",e("b",{key:"b"},"その月以降の記録（承認済みの日も含む）が新しい時給で計算し直されます"),"（初期値は当月）。",e("br",{key:"1"}),
-         "選んだ月より前の月の金額は変わりません。",e("b",{key:"2"},"選んだ月が月締め済みでも書き換わります"),"（給与を支払った後の月を選ぶと、支払った額と合わなくなるので注意）。月給制の方には関係ありません。"]),
+         "選んだ月より前の月の金額は変わりません。",e("b",{key:"2"},"選んだ月が月締め済みでも書き換わります"),"（給与を支払った後の月を選ぶと、支払った額と合わなくなるので注意）。月給制の方には関係ありません。",e("br",{key:"3"}),
+         "画面の上に「給与の変更が、勤怠に反映できていない可能性があります」と出たら、電波の良い所で「勤怠の時給をそろえる」を押してください（通信の失敗で、計算し直しだけが届かなかったときに出ます）。"]),
       qa("時給制と月給制を切り替えたい・月給額が変わった",
         ["従業員設定の「詳細・編集 ›」で給与形態（時給／月給）や月給額を変えると、",e("b",{key:"1"},"何月分から新しい設定にするか"),"（当月／前月／来月）を選べます。",e("br",{key:"2"}),
          "選んだ月より前の月の表示（月次一覧・印刷）は変わりません。「来月分から」を選ぶと、月が替わったときに自動で切り替わります。",e("br",{key:"3"}),
@@ -5133,7 +5134,9 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
   const snapOf=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]==null?"":o[k]]));
   const openEdit=()=>{const f0={...emp,commute:curC.on,commuteDaily:curC.on?curC.daily:"",shatakuOn:emp.shataku!=null&&emp.shataku!=="",
     hideTabs:normHideTabsUI(emp.hideTabs,emp.role),grantTabs:normGrantTabsUI(emp.grantTabs,emp.role)};
-    formAtOpen.current=f0;setForm(f0);setCommuteFrom("thisMonth");setCommuteTouched(false);setRetiring(false);setEd(true);};
+    formAtOpen.current=f0;setForm(f0);setCommuteFrom("thisMonth");setCommuteTouched(false);
+    setWageFrom("thisMonth");setPayFrom("thisMonth");
+    setRetiring(false);setEd(true);};
 
   const closeDetail=async()=>{
     if((snapOf(form)!==snapOf(formAtOpen.current)||commuteTouched)&&!(await appConfirm(DISCARD_MSG,{ok:"保存せずに閉じる",cancelLabel:"編集に戻る"})))return;
@@ -5226,7 +5229,7 @@ function EmployeeRow({emp,onSave,onPassReset,onDelete,onRetire,onRejoin,shatakuH
       e("select",{value:form.payType||"hourly",onChange:ev=>setForm(f=>({...f,payType:ev.target.value})),className:"input-field",style:{padding:"4px 6px",width:80,marginBottom:4,fontSize:11}},e("option",{value:"hourly"},"時給"),e("option",{value:"monthly"},"月給")),
       (form.payType==="monthly")
         ?e("input",{type:"number",value:form.monthlyWage||0,onChange:ev=>setForm(f=>({...f,monthlyWage:Number(ev.target.value)})),className:"input-field",style:{padding:"5px 8px",width:110},min:0})
-        :e("input",{type:"number",value:form.hourlyWage,onChange:ev=>setForm(f=>({...f,hourlyWage:Number(ev.target.value)})),className:"input-field",style:{padding:"5px 8px",width:100},min:0}),
+        :e("input",{type:"number","data-testid":"edit-wage",value:form.hourlyWage==null?"":form.hourlyWage,onChange:ev=>{const v=ev.target.value;setForm(f=>({...f,hourlyWage:v===""?"":Number(v)}));},className:"input-field",style:{padding:"5px 8px",width:100},min:0,placeholder:"時給"}),
 
       wageChanged&&e("select",{value:wageFrom,onChange:ev=>setWageFrom(ev.target.value),className:"input-field",style:{padding:"4px 6px",width:170,marginTop:4,fontSize:11},title:"新しい時給で計算し直す月"},
         e("option",{value:"thisMonth"},monthJa(thisMonth)+"分から反映"),
@@ -5469,6 +5472,8 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
             const empNo=normEmpNo(upd.empNo);
             if(empNo!=null&&[...employees,...admins].some(x=>x.id!==upd.id&&normEmpNo(x.empNo)===empNo)){showToast("この社員番号は既に使われています","warning");return false;}
 
+            if(upd.payType!=="monthly"&&!(Number(upd.hourlyWage)>0)&&((!isNoKintai(upd)&&!noLoginUI(upd))||Number(emp.hourlyWage)>0)){showToast("時給を入力してください","warning");return false;}
+
             if(String(upd.joined||"")!==""&&!joinDateOf(upd)){showToast("入社日を正しく入れてください（空欄なら最初から在籍）","warning");return false;}
             if(joinDateOf(upd)&&upd.retired&&joinDateOf(upd).substring(0,7)>String(upd.retired)){showToast("入社日が退職月より後になっています","warning");return false;}
             upd={...upd,joined:joinDateOf(upd)||undefined};
@@ -5519,6 +5524,12 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
             const wasAdmin=admins.some(x=>x.id===upd.id);
             const shouldBeAdmin=upd.role!=="employee";
 
+            const wageMoved=emp.payType!=="monthly"&&upd.payType!=="monthly"&&emp.hourlyWage!=null&&Number(upd.hourlyWage)!==Number(emp.hourlyWage);
+            const oldWage=Number(emp.hourlyWage)||0,wFrom=opt&&opt.wageFrom,finalUpd=()=>upd;
+            const sync=(wageMoved&&wFrom&&applyWage)?{wage:{id:upd.id,from:wFrom},after:()=>applyWage(finalUpd(),wFrom,oldWage)}
+              :(paySync&&applyWage)?{wage:{id:upd.id,from:paySync.from},after:()=>applyWage(finalUpd(),paySync.from,oldWage,paySync.hist)}:{};
+            const before={emp:[...employees,...admins].find(x=>x.id===upd.id)||emp,inAdmins:wasAdmin};
+
             if(upd.role==="superadmin"&&(!upd.managedStores||upd.managedStores.length===0)){
               upd={...upd,managedStores:ALL_STORES.filter(s=>!INACTIVE_STORES.includes(s))};
             }
@@ -5527,25 +5538,21 @@ function AdminDashboard({employees,setEmployees,admins,setAdmins,records,queueSt
             if(wasAdmin&&!shouldBeAdmin){
               setAdmins(prev=>prev.filter(x=>x.id!==upd.id));
               setEmployees(prev=>[...prev.filter(x=>x.id!==upd.id),upd]);
-              queueStaffOp({action:"upsert",type:"employees",staff:staffPayload(upd),moveFrom:"admins"});
+              queueStaffOp({action:"upsert",type:"employees",staff:staffPayload(upd),moveFrom:"admins",before,...sync});
             }else if(!wasAdmin&&shouldBeAdmin){
               setEmployees(prev=>prev.filter(x=>x.id!==upd.id));
               setAdmins(prev=>[...prev.filter(x=>x.id!==upd.id),upd]);
-              queueStaffOp({action:"upsert",type:"admins",staff:staffPayload(upd),moveFrom:"employees"});
+              queueStaffOp({action:"upsert",type:"admins",staff:staffPayload(upd),moveFrom:"employees",before,...sync});
             }else if(wasAdmin){
               setAdmins(prev=>prev.map(x=>x.id===upd.id?upd:x));
-              queueStaffOp({action:"upsert",type:"admins",staff:staffPayload(upd)});
+              queueStaffOp({action:"upsert",type:"admins",staff:staffPayload(upd),before,...sync});
             }else{
               setEmployees(prev=>prev.map(x=>x.id===upd.id?upd:x));
-              queueStaffOp({action:"upsert",type:"employees",staff:staffPayload(upd)});
+              queueStaffOp({action:"upsert",type:"employees",staff:staffPayload(upd),before,...sync});
             }
 
             if(currentUser&&upd.id===currentUser.id)setCurrentUser(upd);
             showToast(upd.name+" を更新しました");
-
-            const wageMoved=emp.payType!=="monthly"&&upd.payType!=="monthly"&&emp.hourlyWage!=null&&Number(upd.hourlyWage)!==Number(emp.hourlyWage);
-            if(wageMoved&&opt&&opt.wageFrom&&applyWage)applyWage(upd,opt.wageFrom,Number(emp.hourlyWage)||0);
-            else if(paySync&&applyWage)applyWage(upd,paySync.from,Number(emp.hourlyWage)||0,paySync.hist);
           },
 
           onRetire:(emp,month)=>{
@@ -5625,10 +5632,48 @@ function App(){
   const selMonthRef=useRef(selectedMonth);selMonthRef.current=selectedMonth;
   const [toast,setToast]=useState(null);
 
+  const toastTimer=useRef(null);
+  const putToast=(msg,type,ms)=>{
+    if(toastTimer.current)clearTimeout(toastTimer.current);
+    setToast({msg,type});
+    toastTimer.current=setTimeout(()=>{toastTimer.current=null;setToast(null);},ms);
+  };
+
   const pendingStaffOps=useRef([]);
 
   const lastStaffWriteAt=useRef(0);
-  const queueStaffOp=op=>{pendingStaffOps.current=[...pendingStaffOps.current,op];lastStaffWriteAt.current=Date.now();};
+
+  const [wagePend,setWagePendRaw]=useState(()=>{const o=loadLS("kintai_wage_pending",{});return o&&typeof o==="object"&&!Array.isArray(o)?o:{};});
+  const wagePendRef=useRef(wagePend);
+  const setWagePend=(id,v)=>{
+    const o={...wagePendRef.current};
+    if(v)o[id]=v;else delete o[id];
+    wagePendRef.current=o;saveLS("kintai_wage_pending",o);setWagePendRaw(o);
+  };
+  const [wageFlight,setWageFlight]=useState({});
+  const wageFlightRef=useRef({});
+  const moveFlight=(id,n)=>{const o={...wageFlightRef.current};o[id]=(o[id]||0)+n;if(o[id]<=0)delete o[id];wageFlightRef.current=o;setWageFlight(o);};
+  const [wageRetrying,setWageRetrying]=useState(null);
+  const lastOpOf=useRef(new Map());
+  const queueStaffOp=op=>{
+    pendingStaffOps.current=[...pendingStaffOps.current,op];lastStaffWriteAt.current=Date.now();
+    if(op.staff)lastOpOf.current.set(op.staff.id,op);
+    if(op.wage){
+      const old=wagePendRef.current[op.wage.id];
+      op.wagePrev=old||null;
+      setWagePend(op.wage.id,{from:old&&old.from<op.wage.from?old.from:op.wage.from});
+      moveFlight(op.wage.id,1);
+    }
+  };
+
+  const revertStaff=op=>{
+    const b=op.before;
+    if(!b||!b.emp||!authToken||lastOpOf.current.get(b.emp.id)!==op)return;
+    const id=b.emp.id,put=prev=>prev.some(x=>x.id===id)?prev.map(x=>x.id===id?b.emp:x):[...prev,b.emp],drop=prev=>prev.filter(x=>x.id!==id);
+    setAdmins(b.inAdmins?put:drop);setEmployees(b.inAdmins?drop:put);
+    const cu=currentUserRef.current;
+    if(cu&&cu.id===id)setCurrentUser(b.emp);
+  };
   const staffSyncing=useRef(false);
   const [syncBusy,setSyncBusy]=useState(false);
 
@@ -5644,28 +5689,35 @@ function App(){
     staffSyncing.current=true;setSyncBusy(true);
     const done=(ok,refusedMsg)=>{
       staffSyncing.current=false;setSyncBusy(false);
-      if(ok)setToast({msg:"従業員情報を保存しました",type:"success"});
+      if(ok)putToast("従業員情報を保存しました","success",3000);
 
-      else if(refusedMsg){setToast({msg:refusalText(refusedMsg),type:"warning"});if(reloadFromGAS.current)reloadFromGAS.current();}
-      else setToast({msg:"保存できませんでした。通信環境を確認して、もう一度保存してください。",type:"warning"});
-      setTimeout(()=>setToast(null),refusedMsg?6000:3000);
+      else{putToast(refusedMsg?refusalText(refusedMsg):"保存できませんでした。通信環境を確認して、もう一度入力して保存してください。","warning",6000);if(reloadFromGAS.current)reloadFromGAS.current();}
     };
     (async()=>{
       let allOk=true,refusedMsg=null;
+      const afters=[];
       for(const op of ops){
+        let r1=null;
         try{
           const r=op.action==="delete"
             ?await gasPost("deleteStaff",{type:op.type,id:op.id})
             :await gasPost("saveOneStaff",{type:op.type,staff:op.staff,moveFrom:op.moveFrom});
+          r1=r;
           if(!r||r.success===false){allOk=false;if(r&&r.refused&&r.error)refusedMsg=r.error;}
         }catch(e){allOk=false;}
+
+        const okOne=!!(r1&&r1.success!==false);
+        if(okOne&&op.after){afters.push(op);continue;}
+        if(!okOne)revertStaff(op);
+        if(op.wage){ if(r1&&r1.refused)setWagePend(op.wage.id,op.wagePrev); moveFlight(op.wage.id,-1); }
       }
       done(allOk,refusedMsg);
+      for(const op of afters){ try{await op.after();}catch(e){console.error("時給の反映エラー:",e);} finally{moveFlight(op.wage.id,-1);} }
     })();
   });
 
   useEffect(()=>{
-    const h=ev=>{if(staffSyncing.current||writeWaitingCount()>0){ev.preventDefault();ev.returnValue="";}};
+    const h=ev=>{if(staffSyncing.current||writeWaitingCount()>0||Object.keys(wageFlightRef.current).length){ev.preventDefault();ev.returnValue="";}};
     window.addEventListener("beforeunload",h);
     return ()=>window.removeEventListener("beforeunload",h);
   },[]);
@@ -5897,14 +5949,12 @@ function App(){
 
           if(cur&&!fresh){
             setCurrentUser(null);setView("login");
-            setToast({msg:"従業員情報が見つからないため、ログアウトしました。管理者にご確認ください。",type:"warning"});
-            setTimeout(()=>setToast(null),5000);
+            putToast("従業員情報が見つからないため、ログアウトしました。管理者にご確認ください。","warning",5000);
           }
 
           if(cur&&fresh&&isRetiredAt(fresh,monthKeyOf(new Date()))&&!fresh.readOnly){
             setCurrentUser(null);setView("login");
-            setToast({msg:"退職の手続きが済んでいるため、ログアウトしました。",type:"warning"});
-            setTimeout(()=>setToast(null),5000);
+            putToast("退職の手続きが済んでいるため、ログアウトしました。","warning",5000);
           }
         }
 
@@ -5929,6 +5979,7 @@ function App(){
         ].filter(Boolean);
         setLoadFailed(failed.length>0?failed:null);
         setLastLoadedAt(new Date());
+        return okAll;
       }catch(e){
         console.error("GAS初期ロードエラー:",e);
         setLoadFailed(["データ"]);
@@ -6015,12 +6066,11 @@ function App(){
       if(!authToken)return;
       doLogout(false);
 
-      setToast({msg:(r&&r.expired)?"60日間使われていなかったため、ログアウトしました。もう一度ログインしてください。":"ログインが無効になったため、ログアウトしました。もう一度ログインしてください。",type:"warning"});
-      setTimeout(()=>setToast(null),6000);
+      putToast((r&&r.expired)?"60日間使われていなかったため、ログアウトしました。もう一度ログインしてください。":"ログインが無効になったため、ログアウトしました。もう一度ログインしてください。","warning",6000);
     };
     return ()=>{onAuthLost=null;};
   },[]);
-  const showToast=(msg,type="success")=>{setToast({msg,type});setTimeout(()=>setToast(null),3000);};
+  const showToast=(msg,type="success")=>putToast(msg,type,3000);
 
   const changePassword=async newHash=>{
     const cu=currentUserRef.current;
@@ -6150,12 +6200,12 @@ function App(){
     return Promise.resolve(true);
   };
 
-  const applyWage=async(emp,fromMonth,oldWage,payHist)=>{
+  const applyWage=async(emp,fromMonth,oldWage,payHist,retry)=>{
     const byHist=!!(payHist&&payHist.length);
     const newWage=Number(emp.hourlyWage)||0;
     const monthJa=m=>{const [y,mo]=String(m).split("-");return `${y}年${Number(mo)}月`;};
     const log=byHist
-      ?makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","給与形態の変更（"+(payAt({payHist},fromMonth).type==="monthly"?"月給制":"時給制 ¥"+(payAt({payHist},fromMonth).hourlyWage||0).toLocaleString())+"）に合わせて時給・日給の列を直す")
+      ?makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から",(retry?"時給の反映のやり直し（":"給与形態の変更（")+(payAt({payHist},fromMonth).type==="monthly"?"月給制":"時給制 ¥"+(payAt({payHist},fromMonth).hourlyWage||0).toLocaleString())+"）に合わせて時給・日給の列を直す")
       :makeLog(currentUser?.name,"時給変更",emp.name,fromMonth+"分から","¥"+oldWage.toLocaleString()+" → ¥"+newWage.toLocaleString());
 
     const r=await gasPost("applyWage",{empId:emp.id,fromMonth,hourlyWage:newWage,log,...(byHist?{payHist}:{})});
@@ -6163,8 +6213,9 @@ function App(){
       showToast("時給は保存しましたが、過去の記録の計算し直しはできませんでした（GASが古い版です。GASを更新してください）","warning");return false;
     }
     if(!r||r.success===false){
-      showToast(r&&r.refused?String(r.error||""):"時給は保存しましたが、"+monthJa(fromMonth)+"分以降の記録の計算し直しができませんでした。通信環境を確認して、もう一度「詳細・編集 ›」→「保存」してください。","warning");return false;
+      showToast(r&&r.refused?String(r.error||""):"時給は保存しましたが、"+monthJa(fromMonth)+"分以降の記録の計算し直しができませんでした。画面の上の「勤怠の時給をそろえる」を押してください。","warning");return false;
     }
+    {const w=wagePendRef.current[emp.id];if(w&&String(fromMonth)<=String(w.from))setWagePend(emp.id,null);}
 
     setRecords(prev=>{
       const mine=prev[emp.id];if(!mine)return prev;
@@ -6193,9 +6244,25 @@ function App(){
       (skipped.length?`（月締め済みの${skipped.map(monthJa).join("・")}は変更なし。GASが古い版です）`:"");
 
     for(let i=0;i<40&&staffSyncing.current;i++)await new Promise(res=>setTimeout(res,250));
-    setToast({msg,type:"success"});setTimeout(()=>setToast(t=>t&&t.msg===msg?null:t),7000);
+    putToast(msg,"success",7000);
     afterLogResult(r,log);
     return true;
+  };
+
+  const retryWage=async id=>{
+    const w=wagePendRef.current[id];
+    if(!w||wageRetrying!=null||staffSyncing.current)return;
+    setWageRetrying(id);moveFlight(id,1);
+    try{
+      const ok=reloadFromGAS.current?await reloadFromGAS.current():false;
+      const emp=[...loadLS("kintai_employees",[]),...loadLS("kintai_admins",[])].find(x=>x&&x.id===id);
+      if(ok!==true||!emp){showToast("最新の従業員情報を読み込めませんでした。通信環境を確認して、もう一度お試しください。","warning");return;}
+      const hist=payHistOf(emp);
+      await applyWage(emp,w.from,Number(emp.hourlyWage)||0,hist.length?hist:[{from:"",type:emp.payType==="monthly"?"monthly":"hourly",hourly:numOrNull(emp.hourlyWage),monthly:numOrNull(emp.monthlyWage)}],true);
+    }finally{moveFlight(id,-1);setWageRetrying(null);}
+  };
+  const dropWagePend=async id=>{
+    if(await appConfirm("この知らせを消します。\n\n勤怠の時給が新しい時給になっていない日が残っているかもしれません。月次一覧の金額を確かめてください。",{ok:"知らせを消す",cancelLabel:"戻る"}))setWagePend(id,null);
   };
 
   const saveRecords=async(recs,logs)=>{
@@ -6391,6 +6458,16 @@ function App(){
         view==="dashboard"&&currentUser.role==="superadmin"&&e("button",{style:{fontSize:12,padding:"5px 12px",background:"rgba(255,255,255,.2)",color:"white",border:"none",borderRadius:6,cursor:"pointer",fontFamily:"inherit"},onClick:()=>setView("employee")},"← マイ勤怠")
       )
     ),
+
+    currentUser.role==="superadmin"&&Object.keys(wagePend).map(Number).map(id=>{
+      const emp=[...employees,...admins].find(x=>x.id===id),busy=wageRetrying===id;
+      if(!emp||(wageFlight[id]&&!busy))return null;
+      return e("div",{key:"wp"+id,className:"no-print","data-testid":"wage-pending",style:{background:"#fef3c7",borderBottom:"2px solid #fcd34d",padding:"10px 16px",fontSize:12.5,color:"#92400e",fontWeight:700,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap"}},
+        e("span",null,"⚠ "+emp.name+"さんの給与の変更が、"+monthLabelJa(wagePend[id].from)+"分からの勤怠に反映できていない可能性があります。"),
+        e("span",{style:{display:"flex",gap:8,flexWrap:"wrap"}},
+          e("button",{"data-testid":"wage-retry",disabled:wageRetrying!=null||syncBusy,onClick:()=>retryWage(id),style:{padding:"5px 14px",border:"1.5px solid #92400e",borderRadius:6,background:"white",color:"#92400e",fontSize:12,fontWeight:700,cursor:busy?"default":"pointer",fontFamily:"inherit"}},busy?"そろえています…":"勤怠の時給をそろえる"),
+          e("button",{"data-testid":"wage-pending-close",disabled:wageRetrying!=null,onClick:()=>dropWagePend(id),style:{padding:"5px 10px",border:"none",background:"none",color:"#92400e",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"知らせを消す")));
+    }),
 
     monthLoad&&e("div",{className:"no-print",style:{position:"fixed",top:64,left:"50%",transform:"translateX(-50%)",zIndex:950,
       background:monthLoad.status==="failed"?"#fee2e2":"#1e3a5f",color:monthLoad.status==="failed"?"#991b1b":"white",
